@@ -267,34 +267,70 @@ export default function PopContact({
           </div>
 
           {/* Right Animated Form Card */}
-          <div className="lg:col-span-7 relative">
-            {/* Subtle floating geometric Pop Art accents behind form corners */}
-            <div
+          <div className="lg:col-span-7 relative pt-3 pr-3 pb-3 pl-2 sm:p-0">
+            {/* Floating geometric Pop Art accents visible on BOTH mobile & PC */}
+            <motion.div
               aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute -top-5 -right-5 h-16 w-16 bg-[#FFD83D] border-2 border-[#101010] pop-float-y z-0"
+              animate={{
+                y: [0, -10, 0],
+                rotate: [0, 8, 0, -6, 0],
+              }}
+              transition={{ duration: 5.8, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute top-0 right-0 sm:-top-5 sm:-right-5 h-10 w-10 sm:h-16 sm:w-16 bg-[#FFD83D] border-2 border-[#101010] z-0 will-change-transform"
             />
-            <div
+            <motion.div
               aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute -bottom-4 -left-4 h-10 w-10 rounded-full bg-[#FF3535] border-2 border-[#101010] pop-spin-slow z-0"
+              animate={{
+                y: [0, 8, 0],
+                x: [0, -4, 0],
+                scale: [1, 1.08, 1],
+              }}
+              transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+              className="pointer-events-none absolute bottom-0 left-0 sm:-bottom-4 sm:-left-4 h-7 w-7 sm:h-10 sm:w-10 rounded-full bg-[#FF3535] border-2 border-[#101010] z-0 will-change-transform"
             />
 
             <motion.div
-              initial={reducedMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 28, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
               viewport={POP_VIEWPORT}
               transition={{ duration: 0.65, ease: POP_EASE.editorial }}
-              className="relative z-10 border-2 border-[#101010] bg-[#FFFFFF] pop-shadow-blue"
+              className="relative z-10 will-change-transform"
             >
-              {/* Form Header Strip */}
-              <div className="flex items-center justify-between border-b-2 border-[#101010] bg-[#101010] px-5 sm:px-8 py-3.5 text-[#FFFFFF]">
-                <div className="flex items-center gap-2.5 text-[10px] font-black uppercase tracking-[0.22em]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#FF3535] pop-pulse-scale" />
-                  <span>SEND A DIRECT MESSAGE</span>
+              <motion.div
+                animate={{
+                  y: [0, -7, 0],
+                  rotate: [-0.3, 0.3, -0.3],
+                }}
+                transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
+                className="relative overflow-hidden border-2 border-[#101010] bg-[#FFFFFF] pop-shadow-blue will-change-transform"
+              >
+                {/* Form Header Strip with animated light sweep */}
+                <div className="relative overflow-hidden flex items-center justify-between border-b-2 border-[#101010] bg-[#101010] px-5 sm:px-8 py-3.5 text-[#FFFFFF]">
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ x: ["-120%", "220%"] }}
+                    transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", repeatDelay: 1.6 }}
+                    className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent -skew-x-12"
+                  />
+                  <div className="relative z-10 flex items-center gap-2.5 text-[10px] font-black uppercase tracking-[0.22em]">
+                    <span className="relative flex h-2.5 w-2.5">
+                      <motion.span
+                        animate={{ scale: [1, 2.1, 1], opacity: [0.75, 0, 0.75] }}
+                        transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
+                        className="absolute inline-flex h-full w-full rounded-full bg-[#FF3535]"
+                      />
+                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#FF3535]" />
+                    </span>
+                    <span>SEND A DIRECT MESSAGE</span>
+                  </div>
+                  <motion.span
+                    animate={{ opacity: [0.75, 1, 0.75] }}
+                    transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                    className="relative z-10 hidden sm:inline text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFD83D]"
+                  >
+                    SECURE INBOX
+                  </motion.span>
                 </div>
-                <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFD83D]">
-                  SECURE INBOX
-                </span>
-              </div>
 
               <form onSubmit={handleSubmit} className="bg-[#F3F3F3] p-3.5 sm:p-8 space-y-3 sm:space-y-4">
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -433,15 +469,30 @@ export default function PopContact({
                   )}
                 </AnimatePresence>
 
-                <button
+                <motion.button
                   type="submit"
                   disabled={submitting}
-                  className="group inline-flex w-full sm:w-auto min-h-[50px] items-center justify-center gap-2 border-2 border-[#101010] bg-[#101010] px-8 py-4 text-xs font-black uppercase tracking-[0.2em] text-[#FFFFFF] pop-shadow-yellow hover:bg-[#FF3535] disabled:opacity-60 transition-colors cursor-pointer"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="group relative overflow-hidden inline-flex w-full sm:w-auto min-h-[50px] items-center justify-center gap-2 border-2 border-[#101010] bg-[#101010] px-8 py-4 text-xs font-black uppercase tracking-[0.2em] text-[#FFFFFF] pop-shadow-yellow hover:bg-[#FF3535] disabled:opacity-60 transition-colors cursor-pointer"
                 >
-                  <span>{submitting ? "Sending..." : "Send Message"}</span>
-                  <Send className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5" />
-                </button>
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: ["-130%", "230%"] }}
+                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", repeatDelay: 2 }}
+                    className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#FFD83D]/30 to-transparent -skew-x-12"
+                  />
+                  <span className="relative z-10">{submitting ? "Sending..." : "Send Message"}</span>
+                  <motion.span
+                    animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="relative z-10 inline-flex"
+                  >
+                    <Send className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5" />
+                  </motion.span>
+                </motion.button>
               </form>
+              </motion.div>
             </motion.div>
           </div>
         </div>
