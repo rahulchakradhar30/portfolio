@@ -4,7 +4,7 @@ import * as admin from 'firebase-admin';
 import { getAdminDb } from '@/app/lib/firebaseAdmin';
 import { assertAdminSession } from '@/app/lib/adminAuth';
 import { logAdminAudit } from '@/app/lib/adminAudit';
-import { sendMail } from '@/app/lib/mail';
+import { sendMail, getPublicSiteUrl } from '@/app/lib/mail';
 import { sanitizeRichHtml, stripRichHtml } from '@/app/lib/sanitizeRichHtml';
 import { validateEmail } from '@/app/lib/validation';
 
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
 
     const adminEmail = auth.decoded.email || 'admin';
     const replyToken = crypto.randomBytes(18).toString('hex');
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://rahulchakradhar.dev').replace(/\/$/, '');
+    const siteUrl = getPublicSiteUrl(request);
     const replyLink = `${siteUrl}/reply/${replyToken}`;
 
     const safeHtml = sanitizeRichHtml(rawHtml);
@@ -251,7 +251,7 @@ export async function PATCH(request: NextRequest) {
     if (sendAsEmail) {
       const toList = Array.isArray(data.to) ? data.to : [];
       const replyToken = data.replyToken || crypto.randomBytes(18).toString('hex');
-      const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://rahulchakradhar.dev').replace(/\/$/, '');
+      const siteUrl = getPublicSiteUrl(request);
       const replyLink = `${siteUrl}/reply/${replyToken}`;
 
       try {

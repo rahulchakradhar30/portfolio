@@ -1,5 +1,31 @@
 import nodemailer from 'nodemailer';
 
+export function getPublicSiteUrl(request?: Request): string {
+  if (request) {
+    const origin = (request.headers.get('origin') || '').trim();
+    if (/^https?:\/\/[^/]+$/i.test(origin)) {
+      return origin.replace(/\/$/, '');
+    }
+
+    const fwdHost = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+      .split(',')[0]
+      .trim();
+    if (fwdHost) {
+      const fwdProto = (request.headers.get('x-forwarded-proto') || '')
+        .split(',')[0]
+        .trim() || (fwdHost.startsWith('localhost') || fwdHost.startsWith('127.') ? 'http' : 'https');
+      return `${fwdProto}://${fwdHost}`.replace(/\/$/, '');
+    }
+  }
+
+  const envUrl = cleanEnvValue(process.env.NEXT_PUBLIC_SITE_URL);
+  if (envUrl && /^https?:\/\//i.test(envUrl)) {
+    return envUrl.replace(/\/$/, '');
+  }
+
+  return 'https://rahulchakradhar.dev';
+}
+
 let transporter465: nodemailer.Transporter | null = null;
 let transporter587: nodemailer.Transporter | null = null;
 let lastCredKey = '';

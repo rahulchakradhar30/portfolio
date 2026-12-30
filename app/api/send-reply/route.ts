@@ -3,7 +3,7 @@ import { getAdminDb } from '@/app/lib/firebaseAdmin';
 import { assertAdminSession } from '@/app/lib/adminAuth';
 import { verifyAdminSession } from '@/app/lib/adminAuthHmac';
 import { logAdminAudit } from '@/app/lib/adminAudit';
-import { sendMail } from '@/app/lib/mail';
+import { sendMail, getPublicSiteUrl } from '@/app/lib/mail';
 import { enforceDbRateLimit } from '@/app/lib/dbRateLimit';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
       typeof ticketData.replyToken === 'string' && ticketData.replyToken.length >= 16
         ? ticketData.replyToken
         : crypto.randomBytes(18).toString('hex');
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://rahulchakradhar.dev').replace(/\/$/, '');
+    const siteUrl = getPublicSiteUrl(request);
     const replyLink = `${siteUrl}/reply/${replyToken}`;
 
     let emailStatus: 'success' | 'failed' = 'success';
