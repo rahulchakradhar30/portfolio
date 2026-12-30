@@ -139,9 +139,9 @@ async function tryGroqAPI(messages: ChatMessage[]): Promise<string | null> {
 
     // Try multiple current Groq models in order of preference
     const models = [
-      'llama-3.3-70b-versatile',
-      'llama-3.1-8b-instant',
-      'gemma2-9b-it',
+      'openai/gpt-oss-120b',
+      'qwen/qwen3.8-27b',
+      'openai/gpt-oss-20b',
     ];
 
     for (const model of models) {

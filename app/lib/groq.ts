@@ -1,9 +1,9 @@
 import type { AIProfile, AITone } from './types';
 
 export const GROQ_MODELS = [
-  'llama-3.3-70b-versatile',
-  'llama-3.1-8b-instant',
-  'gemma2-9b-it',
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-20b',
 ] as const;
 
 export const DEFAULT_AI_PROFILE: AIProfile = {
@@ -36,9 +36,24 @@ export const DEFAULT_AI_PROFILE: AIProfile = {
   ],
 };
 
+function getCleanGroqApiKey(): string {
+  let key = (process.env.GROQ_API_KEY || '').trim();
+  if (
+    (key.startsWith('"') && key.endsWith('"')) ||
+    (key.startsWith("'") && key.endsWith("'"))
+  ) {
+    key = key.slice(1, -1).trim();
+  }
+  return key.replace(/\s+/g, '');
+}
+
 export function isGroqConfigured(): boolean {
-  const key = (process.env.GROQ_API_KEY || '').trim();
-  return Boolean(key && key !== 'gsk_placeholder_get_free_key_from_groq_console');
+  const key = getCleanGroqApiKey();
+  return Boolean(
+    key &&
+      key !== 'gsk_placeholder_get_free_key_from_groq_console' &&
+      !key.includes('[SENSITIVE]')
+  );
 }
 
 export interface GroqChatMessage {
@@ -59,7 +74,7 @@ export async function callGroqChat(params: {
   maxTokens?: number;
   jsonMode?: boolean;
 }): Promise<GroqResult> {
-  const apiKey = (process.env.GROQ_API_KEY || '').trim();
+  const apiKey = getCleanGroqApiKey();
   if (!isGroqConfigured()) {
     return {
       ok: false,
