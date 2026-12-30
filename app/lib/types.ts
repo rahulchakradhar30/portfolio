@@ -107,6 +107,7 @@ export interface SentEmailRecord {
   emailStatus: 'success' | 'failed';
   emailError?: string;
   replyToken?: string;
+  threadClosed?: boolean;
   read?: boolean;
   replied?: boolean;
   replies?: EmailReplyItem[];
@@ -124,6 +125,7 @@ export interface ContactMessage {
   replied?: boolean;
   messageStatus?: string;
   replyToken?: string;
+  threadClosed?: boolean;
   replies?: EmailReplyItem[];
 }
 
@@ -146,6 +148,7 @@ export interface HireRequest {
   replied?: boolean;
   messageStatus?: string;
   replyToken?: string;
+  threadClosed?: boolean;
   replies?: EmailReplyItem[];
 }
 

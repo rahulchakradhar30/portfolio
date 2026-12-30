@@ -18,6 +18,10 @@ import {
   ArrowUpRight,
   Paperclip,
   MessageSquarePlus,
+  Link2,
+  Lock,
+  Unlock,
+  KeyRound,
 } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import ComposeMailModal from "./ComposeMailModal";
@@ -305,7 +309,11 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
       const res = await fetch('/api/client-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: ticket.replyToken, message: inboundText.trim() }),
+        body: JSON.stringify({
+          token: ticket.replyToken,
+          email: ticket.email,
+          message: inboundText.trim(),
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -339,6 +347,108 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
       alert('Network error while logging client reply.');
     } finally {
       setLoggingInbound(false);
+    }
+  };
+
+  const handleCopyThreadLink = async (type: 'contact' | 'hire' | 'sent', id: string) => {
+    try {
+      const res = await fetch('/api/admin/thread-control', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, id, action: 'ensure_token' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.error || 'Failed to generate thread link.');
+        return;
+      }
+      if (type === 'contact' && selectedContact?.id === id) {
+        const updated = { ...selectedContact, replyToken: data.replyToken };
+        setSelectedContact(updated);
+        setContactMessages((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      } else if (type === 'hire' && selectedHire?.id === id) {
+        const updated = { ...selectedHire, replyToken: data.replyToken };
+        setSelectedHire(updated);
+        setHireRequests((prev) => prev.map((h) => (h.id === id ? updated : h)));
+      } else if (type === 'sent' && selectedSent?.id === id) {
+        const updated = { ...selectedSent, replyToken: data.replyToken };
+        setSelectedSent(updated);
+        setSentEmails((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      }
+      await navigator.clipboard.writeText(data.replyUrl);
+      alert(`Thread link copied:\n${data.replyUrl}`);
+    } catch {
+      alert('Failed to copy thread link.');
+    }
+  };
+
+  const handleToggleThreadClosed = async (
+    type: 'contact' | 'hire' | 'sent',
+    id: string,
+    currentlyClosed: boolean
+  ) => {
+    try {
+      const res = await fetch('/api/admin/thread-control', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, id, action: 'toggle_close', closed: !currentlyClosed }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.error || 'Failed to update thread status.');
+        return;
+      }
+      const nextClosed = Boolean(data.threadClosed);
+      if (type === 'contact' && selectedContact?.id === id) {
+        const updated = { ...selectedContact, threadClosed: nextClosed };
+        setSelectedContact(updated);
+        setContactMessages((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      } else if (type === 'hire' && selectedHire?.id === id) {
+        const updated = { ...selectedHire, threadClosed: nextClosed };
+        setSelectedHire(updated);
+        setHireRequests((prev) => prev.map((h) => (h.id === id ? updated : h)));
+      } else if (type === 'sent' && selectedSent?.id === id) {
+        const updated = { ...selectedSent, threadClosed: nextClosed };
+        setSelectedSent(updated);
+        setSentEmails((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      }
+    } catch {
+      alert('Network error updating thread status.');
+    }
+  };
+
+  const handleRegenerateThreadToken = async (type: 'contact' | 'hire' | 'sent', id: string) => {
+    if (!confirm('Regenerate this thread link? The old link sent in previous emails will stop working immediately.')) {
+      return;
+    }
+    try {
+      const res = await fetch('/api/admin/thread-control', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, id, action: 'regenerate_token' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.error || 'Failed to regenerate link.');
+        return;
+      }
+      if (type === 'contact' && selectedContact?.id === id) {
+        const updated = { ...selectedContact, replyToken: data.replyToken };
+        setSelectedContact(updated);
+        setContactMessages((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      } else if (type === 'hire' && selectedHire?.id === id) {
+        const updated = { ...selectedHire, replyToken: data.replyToken };
+        setSelectedHire(updated);
+        setHireRequests((prev) => prev.map((h) => (h.id === id ? updated : h)));
+      } else if (type === 'sent' && selectedSent?.id === id) {
+        const updated = { ...selectedSent, replyToken: data.replyToken };
+        setSelectedSent(updated);
+        setSentEmails((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      }
+      await navigator.clipboard.writeText(data.replyUrl).catch(() => {});
+      alert(`New thread link generated & copied:\n${data.replyUrl}`);
+    } catch {
+      alert('Network error regenerating link.');
     }
   };
 
@@ -907,6 +1017,33 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
               </button>
             </div>
 
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <span className={`rounded-full px-2.5 py-0.5 font-bold ${selectedContact.threadClosed ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {selectedContact.threadClosed ? 'Thread Closed' : 'Thread Open'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyThreadLink('contact', selectedContact.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <Link2 className="h-3.5 w-3.5" /> Copy Thread Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleThreadClosed('contact', selectedContact.id, Boolean(selectedContact.threadClosed))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  {selectedContact.threadClosed ? <><Unlock className="h-3.5 w-3.5" /> Reopen Thread</> : <><Lock className="h-3.5 w-3.5" /> Close Thread</>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRegenerateThreadToken('contact', selectedContact.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100"
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> Regenerate Link
+                </button>
+              </div>
+
             <div className="space-y-6">
               {/* Existing Message Info */}
               <div className="grid gap-3 rounded-xl border border-gray-200 bg-slate-50 p-4 sm:grid-cols-2">
@@ -1198,6 +1335,33 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <span className={`rounded-full px-2.5 py-0.5 font-bold ${selectedHire.threadClosed ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {selectedHire.threadClosed ? 'Thread Closed' : 'Thread Open'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyThreadLink('hire', selectedHire.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <Link2 className="h-3.5 w-3.5" /> Copy Thread Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleThreadClosed('hire', selectedHire.id, Boolean(selectedHire.threadClosed))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  {selectedHire.threadClosed ? <><Unlock className="h-3.5 w-3.5" /> Reopen Thread</> : <><Lock className="h-3.5 w-3.5" /> Close Thread</>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRegenerateThreadToken('hire', selectedHire.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100"
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> Regenerate Link
+                </button>
+              </div>
 
             <div className="space-y-6">
               {/* Request Info Fields */}
@@ -1530,6 +1694,33 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <span className={`rounded-full px-2.5 py-0.5 font-bold ${selectedSent.threadClosed ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {selectedSent.threadClosed ? 'Thread Closed' : 'Thread Open'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyThreadLink('sent', selectedSent.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <Link2 className="h-3.5 w-3.5" /> Copy Thread Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleThreadClosed('sent', selectedSent.id, Boolean(selectedSent.threadClosed))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  {selectedSent.threadClosed ? <><Unlock className="h-3.5 w-3.5" /> Reopen Thread</> : <><Lock className="h-3.5 w-3.5" /> Close Thread</>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRegenerateThreadToken('sent', selectedSent.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100"
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> Regenerate Link
+                </button>
+              </div>
 
             <div className="space-y-5">
               {/* Metadata */}

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import serverFirebaseHelpers from '@/app/lib/firebaseServer';
 import { enforceRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin, verifyFormHoneypot, hasLikelyBotUserAgent } from '@/app/lib/security';
@@ -66,6 +67,8 @@ export async function POST(request: NextRequest) {
       timeline: vTimeline.value || '',
       description: vDescription.value,
       preferredContact: vPreferredContact.value || 'email',
+      replyToken: crypto.randomBytes(18).toString('hex'),
+      threadClosed: false,
     };
 
     const savedRequest = await serverFirebaseHelpers.createHireRequest(hireRequest);

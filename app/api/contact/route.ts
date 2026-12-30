@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import serverFirebaseHelpers from '@/app/lib/firebaseServer';
 import { enforceRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin, verifyFormHoneypot, hasLikelyBotUserAgent } from '@/app/lib/security';
@@ -46,6 +47,8 @@ export async function POST(request: NextRequest) {
       subject: vSubject.value,
       message: vMessage.value,
       read: false,
+      replyToken: crypto.randomBytes(18).toString('hex'),
+      threadClosed: false,
     };
 
     const savedMessage = await serverFirebaseHelpers.createContactMessage(contactMessage);
