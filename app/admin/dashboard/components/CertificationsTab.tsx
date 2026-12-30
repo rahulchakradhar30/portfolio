@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Plus, Edit2, Trash2, BadgeCheck, CalendarDays, Link2, Globe, Search } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import type { Certification } from "@/app/lib/types";
+import AIAssistButton from "./AIAssistButton";
 
 const parseUrlList = (input: string) => {
   const values = input
@@ -270,13 +271,27 @@ export default function CertificationsTab() {
                   />
                 </div>
               </div>
-              <textarea
-                placeholder="Description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                rows={4}
-                className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-cyan-300 focus:bg-white focus:ring-2 focus:ring-cyan-200"
-              />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-500">Certification Blurb</span>
+                  <AIAssistButton
+                    task="certification"
+                    label="AI Blurb"
+                    compact
+                    placeholder="Key topics covered or why this certification matters..."
+                    context={{ title: formData.title, issuer: formData.issuer }}
+                    currentText={formData.description}
+                    onReplace={(val) => setFormData((prev) => ({ ...prev, description: val }))}
+                  />
+                </div>
+                <textarea
+                  placeholder="Description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={4}
+                  className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-cyan-300 focus:bg-white focus:ring-2 focus:ring-cyan-200"
+                />
+              </div>
               <input
                 type="number"
                 placeholder="Display Order (Optional, e.g. 1, 2, 3)"

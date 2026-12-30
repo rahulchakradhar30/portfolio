@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import AIAssistButton from "./AIAssistButton";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Briefcase,
@@ -722,9 +723,25 @@ export default function ExperienceTab() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--foreground)] opacity-80 mb-1">
-                    Detailed Responsibilities / Scope
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-bold uppercase text-[var(--foreground)] opacity-80">
+                      Detailed Responsibilities / Scope
+                    </label>
+                    <AIAssistButton
+                      task="experience"
+                      label="AI Experience"
+                      compact
+                      placeholder="Enter rough notes about what you built, tools used, or outcomes..."
+                      context={{
+                        shortDescription: formShortDescription,
+                      }}
+                      currentText={formDetailedDescription}
+                      onReplace={(val) => setFormDetailedDescription(val)}
+                      onInsert={(val) =>
+                        setFormDetailedDescription((prev) => (prev ? `${prev}\n${val}` : val))
+                      }
+                    />
+                  </div>
                   <textarea
                     rows={3}
                     value={formDetailedDescription}

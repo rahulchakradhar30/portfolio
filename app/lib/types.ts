@@ -781,5 +781,50 @@ export interface HomepageConfig {
   updatedAt?: string;
 }
 
+export type AITone = 'professional' | 'friendly' | 'technical' | 'concise' | 'persuasive';
+
+export type AIAssistTask =
+  | 'project_summary'
+  | 'project_details_html'
+  | 'project_case_study'
+  | 'email_reply'
+  | 'compose_email'
+  | 'experience'
+  | 'skill'
+  | 'certification'
+  | 'content'
+  | 'seo'
+  | 'polish'
+  | 'shorten'
+  | 'expand'
+  | 'fix_grammar'
+  | 'custom';
+
+export interface AIExampleSnippet {
+  id: string;
+  label: string;
+  content: string;
+}
+
+export interface AIPromptPreset {
+  id: string;
+  label: string;
+  prompt: string;
+}
+
+export interface AIProfile {
+  personaName: string;
+  roleTagline: string;
+  emailSignature: string;
+  availability: string;
+  defaultTone: AITone;
+  avoidWords: string;
+  customInstructions: string;
+  includePortfolioContext: boolean;
+  examples: AIExampleSnippet[];
+  promptLibrary: AIPromptPreset[];
+  updatedAt?: string;
+}
+
 
 

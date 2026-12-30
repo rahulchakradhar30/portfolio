@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import ComposeMailModal from "./ComposeMailModal";
+import AIAssistButton from "./AIAssistButton";
 import type { ContactMessage, HireRequest, EmailReplyItem, SentEmailRecord } from "@/app/lib/types";
 
 export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hire' }) {
@@ -1034,12 +1035,39 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
 
               {/* IN-APP REPLY COMPOSER */}
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="flex items-center gap-2 text-sm font-bold text-blue-900">
                     <Mail className="h-4 w-4 text-blue-600" />
                     Reply Composer (Sends via Gmail SMTP)
                   </h4>
-                  <span className="text-xs text-gray-500">Draft Autosaved</span>
+                  <div className="flex items-center gap-2">
+                    <AIAssistButton
+                      task="email_reply"
+                      label="AI Reply"
+                      compact
+                      placeholder="e.g., Thank them and ask for timeline details..."
+                      context={{
+                        type: "contact",
+                        sender: `${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim(),
+                        email: selectedContact.email,
+                        subject: selectedContact.subject,
+                        originalMessage: selectedContact.message,
+                        conversationHistory: (selectedContact.replies || []).map((r) => ({
+                          direction: r.direction || "outbound",
+                          content: r.content,
+                        })),
+                      }}
+                      currentText={replyText}
+                      onReplace={(text) => handleReplyTextChange(text)}
+                      onInsert={(text) => handleReplyTextChange(replyText ? `${replyText}\n\n${text}` : text)}
+                      quickPresets={[
+                        { label: "Acknowledge", prompt: "Thank them warmly, confirm receipt, and say I will review and respond soon." },
+                        { label: "Ask Details", prompt: "Ask 2-3 crisp clarifying questions about their request or goals." },
+                        { label: "Schedule Call", prompt: "Suggest hopping on a quick 15-minute call and ask for their preferred time slots." },
+                      ]}
+                    />
+                    <span className="text-xs text-gray-500">Draft Autosaved</span>
+                  </div>
                 </div>
 
                 {/* Quick Templates */}
@@ -1319,12 +1347,42 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
 
               {/* IN-APP REPLY COMPOSER */}
               <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="flex items-center gap-2 text-sm font-bold text-purple-900">
                     <Mail className="h-4 w-4 text-purple-600" />
                     Reply Composer (Sends via Gmail SMTP)
                   </h4>
-                  <span className="text-xs text-gray-500">Draft Autosaved</span>
+                  <div className="flex items-center gap-2">
+                    <AIAssistButton
+                      task="email_reply"
+                      label="AI Reply"
+                      compact
+                      placeholder="e.g., Express interest in the project and propose a discovery call..."
+                      context={{
+                        type: "hire",
+                        sender: selectedHire.fullName,
+                        company: selectedHire.companyName,
+                        projectType: selectedHire.projectType,
+                        role: selectedHire.role,
+                        budget: selectedHire.budget,
+                        timeline: selectedHire.timeline,
+                        originalMessage: selectedHire.description,
+                        conversationHistory: (selectedHire.replies || []).map((r) => ({
+                          direction: r.direction || "outbound",
+                          content: r.content,
+                        })),
+                      }}
+                      currentText={replyText}
+                      onReplace={(text) => handleReplyTextChange(text)}
+                      onInsert={(text) => handleReplyTextChange(replyText ? `${replyText}\n\n${text}` : text)}
+                      quickPresets={[
+                        { label: "Interested + Call", prompt: "Confirm interest, mention relevant skills/projects, and propose a quick discovery call." },
+                        { label: "Ask Scope", prompt: "Ask clarifying questions about deliverables, timeline, and budget range." },
+                        { label: "Polite Decline", prompt: "Politely decline due to current bandwidth while keeping the door open for future work." },
+                      ]}
+                    />
+                    <span className="text-xs text-gray-500">Draft Autosaved</span>
+                  </div>
                 </div>
 
                 {/* Quick Templates */}
@@ -1605,10 +1663,30 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
 
               {/* Follow-up Reply Composer */}
               <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
-                <h4 className="flex items-center gap-2 text-sm font-bold text-indigo-900">
-                  <Mail className="h-4 w-4 text-indigo-600" />
-                  Send Follow-up Reply
-                </h4>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-indigo-900">
+                    <Mail className="h-4 w-4 text-indigo-600" />
+                    Send Follow-up Reply
+                  </h4>
+                  <AIAssistButton
+                    task="email_reply"
+                    label="AI Follow-up"
+                    compact
+                    placeholder="e.g., Polite bump asking if they had a chance to review..."
+                    context={{
+                      type: "sent_followup",
+                      to: selectedSent.to,
+                      subject: selectedSent.subject,
+                      originalMessage: selectedSent.textBody,
+                      conversationHistory: (selectedSent.replies || []).map((r) => ({
+                        direction: r.direction || "outbound",
+                        content: r.content,
+                      })),
+                    }}
+                    currentText={replyText}
+                    onReplace={(text) => handleReplyTextChange(text)}
+                  />
+                </div>
                 <textarea
                   rows={4}
                   placeholder="Write a follow-up message in this thread..."

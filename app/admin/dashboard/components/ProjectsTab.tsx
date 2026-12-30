@@ -10,6 +10,7 @@ import type { Project, ProjectMetric } from "@/app/lib/types";
 import { LocalInput } from "@/app/components/LocalInput";
 import ImageCropModal from "./ImageCropModal";
 import RichTextEditor from "./RichTextEditor";
+import AIAssistButton from "./AIAssistButton";
 
 const parseUrlList = (input: string) => {
   const values = input
@@ -336,13 +337,30 @@ export default function ProjectsTab() {
             value={formData.title}
             onChange={(val) => setFormData((prev) => ({ ...prev, title: val }))}
           />
-          <LocalInput
-            isTextarea
-            rows={3}
-            placeholder="Project Description"
-            value={formData.description}
-            onChange={(val) => setFormData((prev) => ({ ...prev, description: val }))}
-          />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-gray-500">
+                Short Summary
+              </span>
+              <AIAssistButton
+                task="project_summary"
+                label="AI Summary"
+                compact
+                placeholder="Describe what this project does or key tech highlights..."
+                context={{ title: formData.title, tech: formData.tech, category: formData.category }}
+                currentText={formData.description}
+                onReplace={(val) => setFormData((prev) => ({ ...prev, description: val }))}
+                onInsert={(val) => setFormData((prev) => ({ ...prev, description: prev.description ? `${prev.description}\n${val}` : val }))}
+              />
+            </div>
+            <LocalInput
+              isTextarea
+              rows={3}
+              placeholder="Project Description"
+              value={formData.description}
+              onChange={(val) => setFormData((prev) => ({ ...prev, description: val }))}
+            />
+          </div>
           <LocalInput
             placeholder="Tech Stack (comma-separated)"
             value={formData.tech}
@@ -372,13 +390,56 @@ export default function ProjectsTab() {
 
           {/* Case Study Details (shown on the redesigned /projects/[id] page) */}
           <div className="space-y-4 border-2 border-[#101010] bg-[#F3F3F3]/60 p-4">
-            <div>
-              <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#101010]">
-                Case Study Content (Optional)
-              </h3>
-              <p className="text-xs text-[#101010]/60">
-                Powers the rich spec sheet, challenge/solution spread, highlights, and impact KPIs on the project page.
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#101010]">
+                  Case Study Content (Optional)
+                </h3>
+                <p className="text-xs text-[#101010]/60">
+                  Powers the rich spec sheet, challenge/solution spread, highlights, and impact KPIs on the project page.
+                </p>
+              </div>
+              <AIAssistButton
+                task="project_case_study"
+                label="AI Case Study"
+                compact
+                placeholder="e.g., Focus on backend scale, architecture tradeoffs, and real user value..."
+                context={{
+                  title: formData.title,
+                  description: formData.description,
+                  tech: formData.tech,
+                  role: formData.role,
+                  category: formData.category,
+                }}
+                onData={(data) => {
+                  const problem = typeof data.problem === "string" ? data.problem : undefined;
+                  const solution = typeof data.solution === "string" ? data.solution : undefined;
+                  const highlights = Array.isArray(data.highlights)
+                    ? data.highlights.map((h) => String(h)).join("\n")
+                    : undefined;
+                  const metrics = Array.isArray(data.metrics)
+                    ? data.metrics
+                        .map((m) => {
+                          if (m && typeof m === "object") {
+                            const rec = m as { label?: string; value?: string };
+                            return {
+                              label: String(rec.label || "Metric").trim(),
+                              value: String(rec.value || "").trim(),
+                            };
+                          }
+                          return { label: "Metric", value: String(m).trim() };
+                        })
+                        .filter((m) => m.label || m.value)
+                    : undefined;
+                  setFormData((prev) => ({
+                    ...prev,
+                    ...(problem ? { problem } : {}),
+                    ...(solution ? { solution } : {}),
+                    ...(highlights ? { highlights } : {}),
+                    ...(metrics ? { metrics } : {}),
+                  }));
+                }}
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <LocalInput
@@ -515,11 +576,38 @@ export default function ProjectsTab() {
               </div>
             )}
           </div>
-          <RichTextEditor
-            label="Detailed Description (Case Study Notes)"
-            value={formData.longDescription}
-            onChange={(html) => setFormData((prev) => ({ ...prev, longDescription: html }))}
-          />
+          <div className="space-y-2">
+            <div className="flex justify-end">
+              <AIAssistButton
+                task="project_details_html"
+                label="AI Full Description"
+                outputFormat="html"
+                compact
+                placeholder="Describe sections or features you want covered in the rich case study..."
+                context={{
+                  title: formData.title,
+                  description: formData.description,
+                  tech: formData.tech,
+                  role: formData.role,
+                  problem: formData.problem,
+                  solution: formData.solution,
+                }}
+                currentText={formData.longDescription}
+                onReplace={(html) => setFormData((prev) => ({ ...prev, longDescription: html }))}
+                onInsert={(html) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    longDescription: prev.longDescription ? `${prev.longDescription}${html}` : html,
+                  }))
+                }
+              />
+            </div>
+            <RichTextEditor
+              label="Detailed Description (Case Study Notes)"
+              value={formData.longDescription}
+              onChange={(html) => setFormData((prev) => ({ ...prev, longDescription: html }))}
+            />
+          </div>
           <input
             type="text"
             placeholder="YouTube URL (optional)"

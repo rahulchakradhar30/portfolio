@@ -137,12 +137,11 @@ async function tryGroqAPI(messages: ChatMessage[]): Promise<string | null> {
       })),
     ];
 
-    // Try multiple models in order of preference (in case one is decommissioned)
+    // Try multiple current Groq models in order of preference
     const models = [
-      'llama-3.2-90b-vision-preview', // Latest/most capable
-      'llama-3.1-8b-instant',         // Fast fallback
-      'mixtral-8x7b-32768',           // Another option
-      'llama-2-70b-chat',             // Stable option
+      'llama-3.3-70b-versatile',
+      'llama-3.1-8b-instant',
+      'gemma2-9b-it',
     ];
 
     for (const model of models) {

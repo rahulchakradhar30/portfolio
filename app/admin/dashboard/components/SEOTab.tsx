@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Globe, Search, Image as ImageIcon, RefreshCw } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import type { PortfolioContent } from "@/app/lib/types";
+import AIAssistButton from "./AIAssistButton";
 
 export default function SEOTab() {
   const [content, setContent] = useState<PortfolioContent | null>(null);
@@ -120,9 +121,37 @@ export default function SEOTab() {
       <div className="grid gap-6 md:grid-cols-2">
         {/* Core Metadata */}
         <div className="paper-card space-y-4 p-5 shadow-none md:p-6">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
-            <Search className="h-5 w-5 text-[var(--accent)]" /> Core Metadata Settings
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
+              <Search className="h-5 w-5 text-[var(--accent)]" /> Core Metadata Settings
+            </h3>
+            <AIAssistButton
+              task="seo"
+              label="AI SEO Pack"
+              compact
+              placeholder="e.g., Target recruiters and freelance clients looking for AI/ML + Next.js..."
+              context={{
+                currentTitle: formData.seoTitle,
+                currentDescription: formData.seoDescription,
+                currentKeywords: formData.seoKeywords,
+              }}
+              onData={(data) => {
+                const title = typeof data.title === "string" ? data.title : undefined;
+                const description = typeof data.description === "string" ? data.description : undefined;
+                const keywords = Array.isArray(data.keywords)
+                  ? data.keywords.map((k) => String(k)).join(", ")
+                  : typeof data.keywords === "string"
+                  ? data.keywords
+                  : undefined;
+                setFormData((prev) => ({
+                  ...prev,
+                  ...(title ? { seoTitle: title } : {}),
+                  ...(description ? { seoDescription: description } : {}),
+                  ...(keywords ? { seoKeywords: keywords } : {}),
+                }));
+              }}
+            />
+          </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1">Global SEO Title</label>
             <input

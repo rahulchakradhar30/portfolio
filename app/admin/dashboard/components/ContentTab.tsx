@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Plus, Edit2, Trash2 } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import { DEFAULT_SITE_COPY, getSiteCopy } from "@/app/lib/siteCopy";
+import AIAssistButton from "./AIAssistButton";
 import type {
   Project,
   Skill,
@@ -524,7 +525,22 @@ export default function ContentTab() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">About Text</label>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label className="block text-sm font-medium text-gray-700">About Text</label>
+              {editMode && (
+                <AIAssistButton
+                  task="content"
+                  label="AI About Copy"
+                  compact
+                  placeholder="Write an authentic About manifesto highlighting my engineering focus..."
+                  context={{ field: "About Manifesto" }}
+                  currentText={content?.aboutText || ""}
+                  onReplace={(val) =>
+                    setContent({ ...(content as PortfolioContent), aboutText: val })
+                  }
+                />
+              )}
+            </div>
             <textarea
               rows={4}
               value={content?.aboutText || ""}

@@ -8,6 +8,7 @@ import { SKILL_LOGO_PRESETS, SKILL_LOGO_CATEGORIES, resolveSkillIconUrl } from "
 import type { Skill } from "@/app/lib/types";
 import SkillIcon from "@/app/components/SkillIcon";
 import { LocalInput } from "@/app/components/LocalInput";
+import AIAssistButton from "./AIAssistButton";
 
 const normalizeSkillIcon = (iconValue?: string) => {
   const resolved = resolveSkillIconUrl(iconValue);
@@ -171,13 +172,29 @@ export default function SkillsTab() {
             value={formData.title}
             onChange={(val) => setFormData((prev) => ({ ...prev, title: val }))}
           />
-          <LocalInput
-            isTextarea
-            rows={3}
-            placeholder="Skill Description"
-            value={formData.description}
-            onChange={(val) => setFormData((prev) => ({ ...prev, description: val }))}
-          />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-gray-500">
+                Skill Description
+              </span>
+              <AIAssistButton
+                task="skill"
+                label="AI Skill Bio"
+                compact
+                placeholder="Mention frameworks or projects where you applied this skill..."
+                context={{ title: formData.title, proficiency: formData.proficiency }}
+                currentText={formData.description}
+                onReplace={(val) => setFormData((prev) => ({ ...prev, description: val }))}
+              />
+            </div>
+            <LocalInput
+              isTextarea
+              rows={3}
+              placeholder="Skill Description"
+              value={formData.description}
+              onChange={(val) => setFormData((prev) => ({ ...prev, description: val }))}
+            />
+          </div>
           <LocalInput
             type="number"
             placeholder="Display Order (Optional, e.g. 1, 2, 3)"

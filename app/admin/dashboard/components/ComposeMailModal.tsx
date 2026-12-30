@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import RichTextEditor from "./RichTextEditor";
+import AIAssistButton from "./AIAssistButton";
 import { sanitizeRichHtml } from "@/app/lib/sanitizeRichHtml";
 import type { SentEmailRecord } from "@/app/lib/types";
 
@@ -302,12 +303,13 @@ export default function ComposeMailModal({
             </div>
           </div>
 
-          {/* Quick Templates */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="font-black uppercase tracking-[0.12em] text-[#101010]/55 mr-1">
-              Templates:
-            </span>
-            {TEMPLATES.map((t) => (
+          {/* Quick Templates + AI Draft */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-black uppercase tracking-[0.12em] text-[#101010]/55 mr-1">
+                Templates:
+              </span>
+              {TEMPLATES.map((t) => (
               <button
                 key={t.label}
                 type="button"
@@ -320,6 +322,30 @@ export default function ComposeMailModal({
                 {t.label}
               </button>
             ))}
+            </div>
+            <AIAssistButton
+              task="compose_email"
+              label="Write Email with AI"
+              outputFormat="html"
+              compact
+              placeholder="e.g., Cold outreach to HR at Razorpay about an AI/ML internship..."
+              context={{ to, subject }}
+              currentText={htmlBody}
+              onData={(data) => {
+                if (typeof data.subject === "string" && data.subject.trim()) {
+                  setSubject(data.subject.trim());
+                }
+                if (typeof data.htmlBody === "string" && data.htmlBody.trim()) {
+                  setHtmlBody(data.htmlBody);
+                }
+              }}
+              onReplace={(html) => setHtmlBody(html)}
+              quickPresets={[
+                { label: "Cold Outreach", prompt: "Write a genuine, concise cold outreach email introducing my AI/ML & Full Stack work and asking for a quick call." },
+                { label: "Follow-up", prompt: "Write a polite follow-up email checking in on our previous discussion." },
+                { label: "Project Proposal", prompt: "Write a crisp project proposal email outlining scope, milestones, and next steps." },
+              ]}
+            />
           </div>
 
           {/* Rich Text Composer (reusing our Ocean UI Word-style editor!) */}
