@@ -1,36 +1,73 @@
 import nodemailer from 'nodemailer';
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter465: nodemailer.Transporter | null = null;
+let transporter587: nodemailer.Transporter | null = null;
 let lastCredKey = '';
 
-export function getMailTransporter() {
-  const emailUser = (process.env.EMAIL_USER || '').trim();
+function cleanEnvValue(raw: string | undefined, stripSpaces = false): string {
+  let val = (raw || '').trim();
+  // Strip accidental surrounding quotes from Vercel / .env copy-paste
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'"))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return stripSpaces ? val.replace(/\s+/g, '') : val;
+}
+
+function getCredentials() {
+  const emailUser = cleanEnvValue(process.env.EMAIL_USER);
   // Gmail 16-char App Passwords are often copied with spaces — strip them safely
-  const emailPass = (process.env.EMAIL_PASS || '').trim().replace(/\s+/g, '');
+  const emailPass = cleanEnvValue(process.env.EMAIL_PASS, true);
 
   if (!emailUser || !emailPass) {
-    console.warn('Nodemailer configuration missing EMAIL_USER or EMAIL_PASS in environment.');
     return null;
   }
+  if (emailUser.includes('[SENSITIVE]') || !emailUser.includes('@')) {
+    return null;
+  }
+  return { emailUser, emailPass };
+}
 
-  const credKey = `${emailUser}:${emailPass.length}`;
-  if (transporter && lastCredKey === credKey) return transporter;
+function buildTransporters(emailUser: string, emailPass: string) {
+  const credKey = `${emailUser}:${emailPass}`;
+  if (transporter465 && transporter587 && lastCredKey === credKey) {
+    return { t465: transporter465, t587: transporter587 };
+  }
 
   lastCredKey = credKey;
-  transporter = nodemailer.createTransport({
+  transporter465 = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
-    auth: {
-      user: emailUser,
-      pass: emailPass,
-    },
+    auth: { user: emailUser, pass: emailPass },
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000,
   });
 
-  return transporter;
+  transporter587 = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    auth: { user: emailUser, pass: emailPass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+
+  return { t465: transporter465, t587: transporter587 };
+}
+
+export function getMailTransporter() {
+  const creds = getCredentials();
+  if (!creds) {
+    console.warn('Nodemailer configuration missing valid EMAIL_USER or EMAIL_PASS in environment.');
+    return null;
+  }
+  return buildTransporters(creds.emailUser, creds.emailPass).t465;
 }
 
 interface SendMailOptions {
@@ -41,24 +78,39 @@ interface SendMailOptions {
 }
 
 export async function sendMail({ to, subject, text, html }: SendMailOptions) {
-  const mailTransporter = getMailTransporter();
-  if (!mailTransporter) {
-    throw new Error('SMTP Mail Transporter is not configured. Define EMAIL_USER and EMAIL_PASS in environment variables.');
+  const creds = getCredentials();
+  if (!creds) {
+    throw new Error(
+      'SMTP Mail is not configured properly. Set valid EMAIL_USER and 16-character Gmail App Password EMAIL_PASS in Vercel Environment Variables (Production).'
+    );
   }
 
-  const fromEmail = (process.env.EMAIL_USER || '').trim();
+  const { t465, t587 } = buildTransporters(creds.emailUser, creds.emailPass);
   const mailOptions = {
-    from: `"Rahul Chakradhar" <${fromEmail}>`,
-    replyTo: fromEmail,
+    from: `"Rahul Chakradhar" <${creds.emailUser}>`,
+    replyTo: creds.emailUser,
     to,
     subject,
     text,
     html,
   };
 
-  const info = await mailTransporter.sendMail(mailOptions);
+  let info: nodemailer.SentMessageInfo;
+  try {
+    info = await t465.sendMail(mailOptions);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    // Retry via STARTTLS port 587 only on connection/network failures (not auth errors)
+    const isAuthError = /535|534|Invalid login|BadCredentials|Username and Password not accepted/i.test(message);
+    if (isAuthError) {
+      throw new Error(
+        `Gmail rejected the SMTP login (${message}). Verify EMAIL_USER matches the exact Google account that generated the App Password and EMAIL_PASS has all 16 characters with 2-Step Verification enabled.`
+      );
+    }
+    console.warn('SMTP port 465 failed, retrying via port 587 STARTTLS:', message);
+    info = await t587.sendMail(mailOptions);
+  }
 
-  // Return messageId without surrounding brackets
   const cleanId = String(info.messageId || '').replace(/[<>]/g, '');
   return { id: cleanId || `msg_${Date.now()}` };
 }
