@@ -158,6 +158,13 @@ export async function POST(request: NextRequest) {
     }
 
     const safeReplyHtml = escapeHtml(trimmedContent).replace(/\n/g, '<br/>');
+    const replyToken =
+      typeof ticketData.replyToken === 'string' && ticketData.replyToken.length >= 16
+        ? ticketData.replyToken
+        : crypto.randomBytes(18).toString('hex');
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://rahulchakradhar.dev').replace(/\/$/, '');
+    const replyLink = `${siteUrl}/reply/${replyToken}`;
+
     let emailStatus: 'success' | 'failed' = 'success';
     let emailError: string | undefined;
     let emailId = `msg_${Date.now()}`;
@@ -167,12 +174,17 @@ export async function POST(request: NextRequest) {
       const emailRes = await sendMail({
         to: userEmail,
         subject: emailSubject,
-        text: `${trimmedContent}\n\n---\n${originalContextText}`,
+        text: `${trimmedContent}\n\nReply directly to this conversation: ${replyLink}\n\n---\n${originalContextText}`,
         html: `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1e293b; max-width: 620px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1e293b; max-width: 620px; margin: 0 auto; padding: 20px; border: 2px solid #101010; background: #ffffff;">
             <p style="font-size: 16px; font-weight: 600; color: #0f172a; margin-top: 0;">Hello ${escapeHtml(recipientName)},</p>
-            <div style="margin: 18px 0; padding: 16px; border-left: 4px solid #3b82f6; background: #f1f5f9; border-radius: 4px; font-size: 15px;">
+            <div style="margin: 18px 0; padding: 16px; border-left: 4px solid #2457FF; background: #f8fafc; font-size: 15px;">
               ${safeReplyHtml}
+            </div>
+            <div style="margin: 20px 0;">
+              <a href="${replyLink}" target="_blank" style="display:inline-block;padding:10px 18px;background:#2457FF;color:#FFFFFF;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;border:2px solid #101010;">
+                Reply to this conversation →
+              </a>
             </div>
             ${attachments && Array.isArray(attachments) && attachments.length > 0 ? `
               <div style="margin: 16px 0;">
@@ -205,6 +217,9 @@ export async function POST(request: NextRequest) {
       repliedBy: adminEmail,
       repliedAt: new Date().toISOString(),
       emailStatus,
+      direction: 'outbound' as const,
+      senderName: 'Rahul Chakradhar',
+      senderEmail: (process.env.EMAIL_USER || '').trim(),
       attachments: attachments || [],
     };
 
@@ -213,6 +228,7 @@ export async function POST(request: NextRequest) {
       replied: true,
       messageStatus: emailStatus === 'success' ? 'Replied' : 'Reply Failed',
       read: true,
+      replyToken,
       updated_at: nowIso,
       updatedAt: nowIso,
       replies: admin.firestore.FieldValue.arrayUnion(replySnapshot),

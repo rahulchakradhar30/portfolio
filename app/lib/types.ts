@@ -86,7 +86,30 @@ export interface EmailReplyItem {
   repliedBy: string;
   repliedAt: string;
   emailStatus: 'success' | 'failed';
+  direction?: 'outbound' | 'inbound';
+  senderName?: string;
+  senderEmail?: string;
   attachments?: { name: string; url: string }[];
+}
+
+export interface SentEmailRecord {
+  id: string;
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  htmlBody: string;
+  textBody?: string;
+  attachments?: { name: string; url: string }[];
+  sentBy: string;
+  sentAt: string;
+  emailId: string;
+  emailStatus: 'success' | 'failed';
+  emailError?: string;
+  replyToken?: string;
+  read?: boolean;
+  replied?: boolean;
+  replies?: EmailReplyItem[];
 }
 
 export interface ContactMessage {
@@ -100,6 +123,7 @@ export interface ContactMessage {
   read: boolean;
   replied?: boolean;
   messageStatus?: string;
+  replyToken?: string;
   replies?: EmailReplyItem[];
 }
 
@@ -121,6 +145,7 @@ export interface HireRequest {
   status?: 'new' | 'contacted' | 'quoted' | 'won' | 'archived';
   replied?: boolean;
   messageStatus?: string;
+  replyToken?: string;
   replies?: EmailReplyItem[];
 }
 

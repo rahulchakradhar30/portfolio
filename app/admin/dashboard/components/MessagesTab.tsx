@@ -2,20 +2,49 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Mail, Trash2, X, Send, Eye, RefreshCw, CheckCircle, AlertTriangle, FileText, Search } from "lucide-react";
+import {
+  Mail,
+  Trash2,
+  X,
+  Send,
+  Eye,
+  RefreshCw,
+  CheckCircle,
+  AlertTriangle,
+  FileText,
+  Search,
+  PenSquare,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Paperclip,
+  MessageSquarePlus,
+} from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
-import type { ContactMessage, HireRequest, EmailReplyItem } from "@/app/lib/types";
+import ComposeMailModal from "./ComposeMailModal";
+import type { ContactMessage, HireRequest, EmailReplyItem, SentEmailRecord } from "@/app/lib/types";
 
 export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hire' }) {
-  const [activeInbox, setActiveInbox] = useState<"contact" | "hire">("contact");
+  const [activeInbox, setActiveInbox] = useState<"contact" | "hire" | "sent">("contact");
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
   const [hireRequests, setHireRequests] = useState<HireRequest[]>([]);
+  const [sentEmails, setSentEmails] = useState<SentEmailRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "unread" | "replied">("all");
 
   const [selectedContact, setSelectedContact] = useState<ContactMessage | null>(null);
   const [selectedHire, setSelectedHire] = useState<HireRequest | null>(null);
+  const [selectedSent, setSelectedSent] = useState<SentEmailRecord | null>(null);
+
+  // Compose Mail Modal State
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeInitialTo, setComposeInitialTo] = useState("");
+  const [composeInitialSubject, setComposeInitialSubject] = useState("");
+
+  // Log Inbound Client Reply State
+  const [logInboundOpen, setLogInboundOpen] = useState(false);
+  const [inboundText, setInboundText] = useState("");
+  const [loggingInbound, setLoggingInbound] = useState(false);
 
   // Reply Composer State
   const [replyText, setReplyText] = useState("");
@@ -31,9 +60,11 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
     setActiveInbox(inboxType);
   }, [inboxType]);
 
-  // Load draft when selecting contact or hire request
+  // Load draft when selecting contact, hire request, or sent email
   useEffect(() => {
-    const currentId = selectedContact?.id || selectedHire?.id;
+    const currentId = selectedContact?.id || selectedHire?.id || selectedSent?.id;
+    setLogInboundOpen(false);
+    setInboundText("");
     if (currentId) {
       const savedDraft = localStorage.getItem(`reply_draft_${currentId}`);
       setReplyText(savedDraft || "");
@@ -44,12 +75,12 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
       setSendResult(null);
       setShowPreview(false);
     }
-  }, [selectedContact?.id, selectedHire?.id]);
+  }, [selectedContact?.id, selectedHire?.id, selectedSent?.id]);
 
   // Draft autosave
   const handleReplyTextChange = (text: string) => {
     setReplyText(text);
-    const currentId = selectedContact?.id || selectedHire?.id;
+    const currentId = selectedContact?.id || selectedHire?.id || selectedSent?.id;
     if (currentId) {
       if (text.trim()) {
         localStorage.setItem(`reply_draft_${currentId}`, text);
@@ -62,9 +93,10 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
   const loadInbox = async () => {
     try {
       setLoading(true);
-      const [contactRes, hireRes] = await Promise.all([
+      const [contactRes, hireRes, sentRes] = await Promise.all([
         adminAPI.getMessages(),
         adminAPI.getHireRequests(),
+        fetch('/api/admin/compose-mail').then((r) => r.json()).catch(() => ({ success: false })),
       ]);
 
       if (contactRes.success) {
@@ -73,6 +105,10 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
 
       if (hireRes.success) {
         setHireRequests(hireRes.hireRequests || []);
+      }
+
+      if (sentRes && sentRes.success) {
+        setSentEmails(sentRes.sentEmails || []);
       }
     } catch (error) {
       console.error('Error loading inbox:', error);
@@ -158,6 +194,151 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
       return;
     }
     alert(res.error || 'Failed to delete hire request');
+  };
+
+  const deleteSentEmail = async (emailId: string) => {
+    if (!confirm('Delete this sent email record?')) return;
+    try {
+      const res = await fetch(`/api/admin/compose-mail?id=${encodeURIComponent(emailId)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSentEmails((prev) => prev.filter((item) => item.id !== emailId));
+        if (selectedSent?.id === emailId) setSelectedSent(null);
+        return;
+      }
+      alert(data.error || 'Failed to delete sent email');
+    } catch {
+      alert('Failed to delete sent email');
+    }
+  };
+
+  const handleSentFollowUp = async (
+    sent: SentEmailRecord,
+    direction: 'outbound' | 'inbound',
+    content: string
+  ) => {
+    if (!content.trim()) return;
+    if (direction === 'outbound') {
+      setIsSending(true);
+      setSendResult(null);
+    } else {
+      setLoggingInbound(true);
+    }
+
+    try {
+      const res = await fetch('/api/admin/compose-mail', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: sent.id,
+          content: content.trim(),
+          direction,
+          sendAsEmail: direction === 'outbound',
+          senderName: direction === 'inbound' ? sent.to[0] || 'Client' : undefined,
+          senderEmail: direction === 'inbound' ? sent.to[0] || '' : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        if (direction === 'outbound') {
+          setSendResult({ status: 'failed', message: data.error || 'Failed to send follow-up' });
+        } else {
+          alert(data.error || 'Failed to log client reply');
+        }
+        return;
+      }
+
+      const newReply: EmailReplyItem = data.reply;
+      const updated: SentEmailRecord = {
+        ...sent,
+        replied: true,
+        read: true,
+        replies: [...(sent.replies || []), newReply],
+      };
+      setSelectedSent(updated);
+      setSentEmails((prev) => prev.map((item) => (item.id === sent.id ? updated : item)));
+
+      if (direction === 'outbound') {
+        if (data.emailStatus === 'success') {
+          setSendResult({ status: 'success', message: 'Follow-up reply sent and logged!' });
+          localStorage.removeItem(`reply_draft_${sent.id}`);
+          setReplyText('');
+        } else {
+          setSendResult({
+            status: 'failed',
+            message: data.emailError
+              ? `Saved, but SMTP failed: ${data.emailError}`
+              : 'Saved in DB, but email dispatch failed.',
+          });
+        }
+      } else {
+        setInboundText('');
+        setLogInboundOpen(false);
+      }
+    } catch {
+      if (direction === 'outbound') {
+        setSendResult({ status: 'failed', message: 'Network error sending follow-up.' });
+      } else {
+        alert('Network error logging client reply.');
+      }
+    } finally {
+      setIsSending(false);
+      setLoggingInbound(false);
+    }
+  };
+
+  const handleLogInboundOnTicket = async (
+    type: 'contact' | 'hire',
+    ticket: ContactMessage | HireRequest
+  ) => {
+    if (!inboundText.trim()) return;
+    if (!ticket.replyToken) {
+      alert('Send at least one reply first to generate a thread token before logging client replies.');
+      return;
+    }
+
+    setLoggingInbound(true);
+    try {
+      const res = await fetch('/api/client-reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: ticket.replyToken, message: inboundText.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.error || 'Failed to log client reply.');
+        return;
+      }
+
+      const newReply: EmailReplyItem = data.reply;
+      if (type === 'contact' && selectedContact) {
+        const updated: ContactMessage = {
+          ...selectedContact,
+          replied: true,
+          messageStatus: 'Client Replied',
+          replies: [...(selectedContact.replies || []), newReply],
+        };
+        setSelectedContact(updated);
+        setContactMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      } else if (type === 'hire' && selectedHire) {
+        const updated: HireRequest = {
+          ...selectedHire,
+          replied: true,
+          messageStatus: 'Client Replied',
+          replies: [...(selectedHire.replies || []), newReply],
+        };
+        setSelectedHire(updated);
+        setHireRequests((prev) => prev.map((h) => (h.id === updated.id ? updated : h)));
+      }
+      setInboundText('');
+      setLogInboundOpen(false);
+    } catch {
+      alert('Network error while logging client reply.');
+    } finally {
+      setLoggingInbound(false);
+    }
   };
 
   // Dispatch Email Reply
@@ -337,8 +518,22 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
     return true;
   });
 
+  const filteredSent = sentEmails.filter((mail) => {
+    const matchesSearch =
+      !searchQuery ||
+      mail.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      mail.to.join(', ').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (mail.textBody || '').toLowerCase().includes(searchQuery.toLowerCase());
+
+    if (!matchesSearch) return false;
+    if (statusFilter === 'unread') return mail.read === false;
+    if (statusFilter === 'replied') return Boolean(mail.replied && (mail.replies?.length || 0) > 0);
+    return true;
+  });
+
   const contactUnreadCount = contactMessages.filter((message) => !message.read).length;
   const hireUnreadCount = hireRequests.filter((request) => !request.read).length;
+  const sentUnreadCount = sentEmails.filter((mail) => mail.read === false).length;
 
   return (
     <div className="space-y-6">
@@ -349,31 +544,54 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
             Admin Communication Hub
           </h2>
           <p className="mt-1 text-sm text-[var(--foreground)]/65">
-            Unified email reply center for Contact Form inquiries and Hire Me requests.
+            Unified email center for Contact messages, Hire requests, client replies, and composed mails.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => { setActiveInbox('contact'); setSelectedContact(null); setSelectedHire(null); }}
+            onClick={() => {
+              setComposeInitialTo('');
+              setComposeInitialSubject('');
+              setComposeOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[var(--foreground)] bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:opacity-95 transition"
+          >
+            <PenSquare className="h-4 w-4" />
+            Compose Mail
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveInbox('contact'); setSelectedContact(null); setSelectedHire(null); setSelectedSent(null); }}
             className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition ${
               activeInbox === 'contact'
                 ? 'border-[var(--foreground)] bg-[var(--accent)] text-white shadow-sm'
                 : 'border-[var(--foreground)]/10 bg-[var(--surface)] text-[var(--foreground)]/70 hover:bg-[var(--surface-soft)]'
             }`}
           >
-            Contact Messages ({contactMessages.length}) {contactUnreadCount > 0 && <span className="ml-1 rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">{contactUnreadCount} new</span>}
+            Contact ({contactMessages.length}) {contactUnreadCount > 0 && <span className="ml-1 rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">{contactUnreadCount} new</span>}
           </button>
           <button
             type="button"
-            onClick={() => { setActiveInbox('hire'); setSelectedContact(null); setSelectedHire(null); }}
+            onClick={() => { setActiveInbox('hire'); setSelectedContact(null); setSelectedHire(null); setSelectedSent(null); }}
             className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition ${
               activeInbox === 'hire'
                 ? 'border-[var(--foreground)] bg-[var(--accent)] text-white shadow-sm'
                 : 'border-[var(--foreground)]/10 bg-[var(--surface)] text-[var(--foreground)]/70 hover:bg-[var(--surface-soft)]'
             }`}
           >
-            Hire Requests ({hireRequests.length}) {hireUnreadCount > 0 && <span className="ml-1 rounded-full bg-cyan-600 px-2 py-0.5 text-xs text-white">{hireUnreadCount} new</span>}
+            Hire ({hireRequests.length}) {hireUnreadCount > 0 && <span className="ml-1 rounded-full bg-cyan-600 px-2 py-0.5 text-xs text-white">{hireUnreadCount} new</span>}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveInbox('sent'); setSelectedContact(null); setSelectedHire(null); setSelectedSent(null); }}
+            className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition ${
+              activeInbox === 'sent'
+                ? 'border-[var(--foreground)] bg-[var(--accent)] text-white shadow-sm'
+                : 'border-[var(--foreground)]/10 bg-[var(--surface)] text-[var(--foreground)]/70 hover:bg-[var(--surface-soft)]'
+            }`}
+          >
+            Sent Mails ({sentEmails.length}) {sentUnreadCount > 0 && <span className="ml-1 rounded-full bg-amber-500 px-2 py-0.5 text-xs text-white">{sentUnreadCount} reply</span>}
           </button>
         </div>
       </div>
@@ -384,7 +602,7 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--foreground)]/40" />
           <input
             type="text"
-            placeholder={`Search ${activeInbox === 'contact' ? 'contact messages' : 'hire requests'}...`}
+            placeholder={`Search ${activeInbox === 'contact' ? 'contact messages' : activeInbox === 'hire' ? 'hire requests' : 'sent emails'}...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-xl border border-[var(--foreground)]/15 bg-[var(--surface)] pl-9 pr-4 py-2 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
@@ -493,7 +711,7 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
             ))
           )}
         </div>
-      ) : (
+      ) : activeInbox === 'hire' ? (
         <div className="space-y-3">
           {filteredHires.length === 0 ? (
             <div className="paper-card border-dashed p-8 text-center text-[var(--foreground)]/60 shadow-none">
@@ -570,6 +788,105 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
             ))
           )}
         </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredSent.length === 0 ? (
+            <div className="paper-card border-dashed p-8 text-center text-[var(--foreground)]/60 shadow-none">
+              <p>No sent emails yet.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setComposeInitialTo('');
+                  setComposeInitialSubject('');
+                  setComposeOpen(true);
+                }}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+              >
+                <PenSquare className="h-3.5 w-3.5" /> Compose your first email
+              </button>
+            </div>
+          ) : (
+            filteredSent.map((mail) => {
+              const inboundCount = (mail.replies || []).filter((r) => r.direction === 'inbound').length;
+              return (
+                <motion.div
+                  key={mail.id}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`cursor-pointer paper-card p-4 transition-colors ${
+                    mail.read === false
+                      ? 'border-amber-500/70 bg-amber-50/40 shadow-sm'
+                      : 'border-[var(--foreground)]/10 hover:border-[var(--accent)]'
+                  }`}
+                  onClick={() => {
+                    setSelectedSent(mail);
+                    setSelectedContact(null);
+                    setSelectedHire(null);
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--foreground)] text-base truncate">{mail.subject}</span>
+                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-800">
+                          <ArrowUpRight className="h-3 w-3" /> Sent Mail
+                        </span>
+                        {mail.emailStatus === 'failed' ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
+                            <AlertTriangle className="h-3 w-3" /> Failed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                            <CheckCircle className="h-3 w-3" /> Dispatched
+                          </span>
+                        )}
+                        {inboundCount > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">
+                            <ArrowDownLeft className="h-3 w-3" /> {inboundCount} Client {inboundCount === 1 ? 'Reply' : 'Replies'}
+                          </span>
+                        )}
+                        {mail.attachments && mail.attachments.length > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                            <Paperclip className="h-3 w-3" /> {mail.attachments.length}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-medium text-[var(--foreground)]/80 truncate">
+                        To: {mail.to.join(', ')}
+                        {mail.cc && mail.cc.length > 0 && <span className="text-xs text-[var(--foreground)]/60"> · Cc: {mail.cc.join(', ')}</span>}
+                      </p>
+                      <p className="line-clamp-2 text-sm text-[var(--foreground)]/65">
+                        {mail.textBody}
+                      </p>
+                      <p className="text-xs text-[var(--foreground)]/50 pt-1">
+                        Sent: {formatDate(mail.sentAt)} · {(mail.replies || []).length} follow-up(s)
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      {mail.read === false && (
+                        <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                          Client Replied
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteSentEmail(mail.id);
+                        }}
+                        className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 transition"
+                        title="Delete sent email"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })
+          )}
+        </div>
       )}
 
       {/* CONTACT REQUEST DETAIL & REPLY MODAL */}
@@ -613,47 +930,107 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                 </div>
               </div>
 
-              {/* REPLY HISTORY */}
-              {selectedContact.replies && selectedContact.replies.length > 0 && (
-                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+              {/* REPLY / CONVERSATION HISTORY */}
+              <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="flex items-center gap-2 text-sm font-bold text-emerald-900">
                     <FileText className="h-4 w-4 text-emerald-700" />
-                    Reply History ({selectedContact.replies.length})
+                    Conversation Thread ({selectedContact.replies?.length || 0})
                   </h4>
+                  <button
+                    type="button"
+                    onClick={() => setLogInboundOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                  >
+                    <MessageSquarePlus className="h-3.5 w-3.5" />
+                    {logInboundOpen ? 'Cancel' : 'Log Client Reply'}
+                  </button>
+                </div>
+
+                {logInboundOpen && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 space-y-2">
+                    <p className="text-[11px] font-semibold text-blue-900">
+                      Paste a reply received directly via Gmail to keep the thread complete:
+                    </p>
+                    <textarea
+                      rows={3}
+                      value={inboundText}
+                      onChange={(e) => setInboundText(e.target.value)}
+                      placeholder="Paste the client's reply here..."
+                      className="w-full rounded-lg border border-blue-200 bg-white p-2 text-xs text-gray-800 focus:border-blue-500 focus:outline-none"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={loggingInbound || !inboundText.trim()}
+                        onClick={() => handleLogInboundOnTicket('contact', selectedContact)}
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {loggingInbound ? 'Saving...' : 'Save Client Reply'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {selectedContact.replies && selectedContact.replies.length > 0 ? (
                   <div className="space-y-3">
-                    {selectedContact.replies.map((r) => (
-                      <div key={r.id} className="rounded-lg border border-emerald-200 bg-white p-3 shadow-xs">
-                        <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
-                          <span className="font-semibold text-gray-700">Replied by {r.repliedBy}</span>
-                          <span>{formatDate(r.repliedAt)}</span>
-                        </div>
-                        <div className="whitespace-pre-wrap text-xs text-gray-800 leading-relaxed bg-gray-50 p-2.5 rounded border border-gray-100">
-                          {r.content}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between">
-                          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${r.emailStatus === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
-                            {r.emailStatus === 'success' ? (
-                              <><CheckCircle className="h-3.5 w-3.5" /> Email Dispatched Successfully</>
-                            ) : (
-                              <><AlertTriangle className="h-3.5 w-3.5" /> Dispatch Failed (Saved in DB)</>
-                            )}
-                          </span>
-                          {r.emailStatus === 'failed' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSendReply('contact', selectedContact.id, r.content)}
-                              disabled={isSending}
-                              className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                    {selectedContact.replies.map((r) => {
+                      const isInbound = r.direction === 'inbound';
+                      return (
+                        <div
+                          key={r.id}
+                          className={`rounded-lg border p-3 shadow-xs ${
+                            isInbound
+                              ? 'border-blue-300 bg-blue-50/80 mr-6'
+                              : 'border-emerald-200 bg-white ml-6'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 font-bold ${
+                                isInbound ? 'text-blue-800' : 'text-emerald-800'
+                              }`}
                             >
-                              <RefreshCw className={`h-3 w-3 ${isSending ? 'animate-spin' : ''}`} /> Retry Send
-                            </button>
+                              {isInbound ? (
+                                <><ArrowDownLeft className="h-3.5 w-3.5" /> Client Reply · {r.senderName || r.repliedBy}</>
+                              ) : (
+                                <><ArrowUpRight className="h-3.5 w-3.5" /> Admin Sent · {r.repliedBy}</>
+                              )}
+                            </span>
+                            <span>{formatDate(r.repliedAt)}</span>
+                          </div>
+                          <div className="whitespace-pre-wrap text-xs text-gray-800 leading-relaxed bg-white/80 p-2.5 rounded border border-gray-100">
+                            {r.content}
+                          </div>
+                          {!isInbound && (
+                            <div className="mt-2 flex items-center justify-between">
+                              <span className={`inline-flex items-center gap-1 text-xs font-semibold ${r.emailStatus === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {r.emailStatus === 'success' ? (
+                                  <><CheckCircle className="h-3.5 w-3.5" /> Email Dispatched Successfully</>
+                                ) : (
+                                  <><AlertTriangle className="h-3.5 w-3.5" /> Dispatch Failed (Saved in DB)</>
+                                )}
+                              </span>
+                              {r.emailStatus === 'failed' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSendReply('contact', selectedContact.id, r.content)}
+                                  disabled={isSending}
+                                  className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  <RefreshCw className={`h-3 w-3 ${isSending ? 'animate-spin' : ''}`} /> Retry Send
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                </div>
-              )}
+                ) : (
+                  <p className="text-xs text-emerald-900/60">No replies yet. Send a reply below — every outgoing email includes a secure reply link so client replies show up right here.</p>
+                )}
+              </div>
 
               {/* IN-APP REPLY COMPOSER */}
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-4">
@@ -838,47 +1215,107 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                 </div>
               </div>
 
-              {/* REPLY HISTORY */}
-              {selectedHire.replies && selectedHire.replies.length > 0 && (
-                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+              {/* REPLY / CONVERSATION HISTORY */}
+              <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="flex items-center gap-2 text-sm font-bold text-emerald-900">
                     <FileText className="h-4 w-4 text-emerald-700" />
-                    Reply History ({selectedHire.replies.length})
+                    Conversation Thread ({selectedHire.replies?.length || 0})
                   </h4>
+                  <button
+                    type="button"
+                    onClick={() => setLogInboundOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                  >
+                    <MessageSquarePlus className="h-3.5 w-3.5" />
+                    {logInboundOpen ? 'Cancel' : 'Log Client Reply'}
+                  </button>
+                </div>
+
+                {logInboundOpen && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 space-y-2">
+                    <p className="text-[11px] font-semibold text-blue-900">
+                      Paste a reply received directly via Gmail to keep the thread complete:
+                    </p>
+                    <textarea
+                      rows={3}
+                      value={inboundText}
+                      onChange={(e) => setInboundText(e.target.value)}
+                      placeholder="Paste the client's reply here..."
+                      className="w-full rounded-lg border border-blue-200 bg-white p-2 text-xs text-gray-800 focus:border-blue-500 focus:outline-none"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={loggingInbound || !inboundText.trim()}
+                        onClick={() => handleLogInboundOnTicket('hire', selectedHire)}
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {loggingInbound ? 'Saving...' : 'Save Client Reply'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {selectedHire.replies && selectedHire.replies.length > 0 ? (
                   <div className="space-y-3">
-                    {selectedHire.replies.map((r) => (
-                      <div key={r.id} className="rounded-lg border border-emerald-200 bg-white p-3 shadow-xs">
-                        <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
-                          <span className="font-semibold text-gray-700">Replied by {r.repliedBy}</span>
-                          <span>{formatDate(r.repliedAt)}</span>
-                        </div>
-                        <div className="whitespace-pre-wrap text-xs text-gray-800 leading-relaxed bg-gray-50 p-2.5 rounded border border-gray-100">
-                          {r.content}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between">
-                          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${r.emailStatus === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
-                            {r.emailStatus === 'success' ? (
-                              <><CheckCircle className="h-3.5 w-3.5" /> Email Dispatched Successfully</>
-                            ) : (
-                              <><AlertTriangle className="h-3.5 w-3.5" /> Dispatch Failed (Saved in DB)</>
-                            )}
-                          </span>
-                          {r.emailStatus === 'failed' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSendReply('hire', selectedHire.id, r.content)}
-                              disabled={isSending}
-                              className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                    {selectedHire.replies.map((r) => {
+                      const isInbound = r.direction === 'inbound';
+                      return (
+                        <div
+                          key={r.id}
+                          className={`rounded-lg border p-3 shadow-xs ${
+                            isInbound
+                              ? 'border-blue-300 bg-blue-50/80 mr-6'
+                              : 'border-emerald-200 bg-white ml-6'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 font-bold ${
+                                isInbound ? 'text-blue-800' : 'text-emerald-800'
+                              }`}
                             >
-                              <RefreshCw className={`h-3 w-3 ${isSending ? 'animate-spin' : ''}`} /> Retry Send
-                            </button>
+                              {isInbound ? (
+                                <><ArrowDownLeft className="h-3.5 w-3.5" /> Client Reply · {r.senderName || r.repliedBy}</>
+                              ) : (
+                                <><ArrowUpRight className="h-3.5 w-3.5" /> Admin Sent · {r.repliedBy}</>
+                              )}
+                            </span>
+                            <span>{formatDate(r.repliedAt)}</span>
+                          </div>
+                          <div className="whitespace-pre-wrap text-xs text-gray-800 leading-relaxed bg-white/80 p-2.5 rounded border border-gray-100">
+                            {r.content}
+                          </div>
+                          {!isInbound && (
+                            <div className="mt-2 flex items-center justify-between">
+                              <span className={`inline-flex items-center gap-1 text-xs font-semibold ${r.emailStatus === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {r.emailStatus === 'success' ? (
+                                  <><CheckCircle className="h-3.5 w-3.5" /> Email Dispatched Successfully</>
+                                ) : (
+                                  <><AlertTriangle className="h-3.5 w-3.5" /> Dispatch Failed (Saved in DB)</>
+                                )}
+                              </span>
+                              {r.emailStatus === 'failed' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSendReply('hire', selectedHire.id, r.content)}
+                                  disabled={isSending}
+                                  className="inline-flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  <RefreshCw className={`h-3 w-3 ${isSending ? 'animate-spin' : ''}`} /> Retry Send
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                </div>
-              )}
+                ) : (
+                  <p className="text-xs text-emerald-900/60">No replies yet. Send a reply below — every outgoing email includes a secure reply link so client replies show up right here.</p>
+                )}
+              </div>
 
               {/* IN-APP REPLY COMPOSER */}
               <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 space-y-4">
@@ -1004,6 +1441,250 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
           </div>
         </div>
       )}
+
+      {/* SENT EMAIL DETAIL & FOLLOW-UP MODAL */}
+      {selectedSent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs overflow-y-auto"
+          onClick={() => setSelectedSent(null)}
+        >
+          <div
+            className="my-8 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl text-slate-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="rounded-md bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-800">
+                    SENT MAIL
+                  </span>
+                  <h3 className="text-xl font-bold text-gray-900">{selectedSent.subject}</h3>
+                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  Sent: {formatDate(selectedSent.sentAt)} · By {selectedSent.sentBy}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedSent(null)}
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-5">
+              {/* Metadata */}
+              <div className="grid gap-3 rounded-xl border border-gray-200 bg-slate-50 p-4 text-xs sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <p className="font-semibold uppercase tracking-wide text-gray-500">To</p>
+                  <p className="font-bold text-blue-700 break-all">{selectedSent.to.join(', ')}</p>
+                </div>
+                {selectedSent.cc && selectedSent.cc.length > 0 && (
+                  <div>
+                    <p className="font-semibold uppercase tracking-wide text-gray-500">Cc</p>
+                    <p className="font-semibold text-gray-800 break-all">{selectedSent.cc.join(', ')}</p>
+                  </div>
+                )}
+                {selectedSent.bcc && selectedSent.bcc.length > 0 && (
+                  <div>
+                    <p className="font-semibold uppercase tracking-wide text-gray-500">Bcc</p>
+                    <p className="font-semibold text-gray-800 break-all">{selectedSent.bcc.join(', ')}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Body */}
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Message Body</p>
+                <div
+                  className="prose prose-sm max-w-none rounded-xl border border-gray-200 bg-white p-4 text-gray-800 shadow-xs"
+                  dangerouslySetInnerHTML={{ __html: selectedSent.htmlBody }}
+                />
+              </div>
+
+              {/* Attachments */}
+              {selectedSent.attachments && selectedSent.attachments.length > 0 && (
+                <div className="rounded-xl border border-gray-200 bg-slate-50 p-3 space-y-1.5">
+                  <p className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                    <Paperclip className="h-3.5 w-3.5" /> Attachments ({selectedSent.attachments.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedSent.attachments.map((att, idx) => (
+                      <a
+                        key={`${att.url}-${idx}`}
+                        href={att.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                      >
+                        <Paperclip className="h-3 w-3" /> {att.name}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Conversation Thread */}
+              <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+                    <FileText className="h-4 w-4 text-emerald-700" />
+                    Conversation Thread ({selectedSent.replies?.length || 0})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setLogInboundOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                  >
+                    <MessageSquarePlus className="h-3.5 w-3.5" />
+                    {logInboundOpen ? 'Cancel' : 'Log Client Reply'}
+                  </button>
+                </div>
+
+                {logInboundOpen && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 space-y-2">
+                    <textarea
+                      rows={3}
+                      value={inboundText}
+                      onChange={(e) => setInboundText(e.target.value)}
+                      placeholder="Paste the client's reply here..."
+                      className="w-full rounded-lg border border-blue-200 bg-white p-2 text-xs text-gray-800 focus:border-blue-500 focus:outline-none"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={loggingInbound || !inboundText.trim()}
+                        onClick={() => handleSentFollowUp(selectedSent, 'inbound', inboundText)}
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {loggingInbound ? 'Saving...' : 'Save Client Reply'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {selectedSent.replies && selectedSent.replies.length > 0 ? (
+                  <div className="space-y-3">
+                    {selectedSent.replies.map((r) => {
+                      const isInbound = r.direction === 'inbound';
+                      return (
+                        <div
+                          key={r.id}
+                          className={`rounded-lg border p-3 shadow-xs ${
+                            isInbound
+                              ? 'border-blue-300 bg-blue-50/80 mr-6'
+                              : 'border-emerald-200 bg-white ml-6'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 font-bold ${
+                                isInbound ? 'text-blue-800' : 'text-emerald-800'
+                              }`}
+                            >
+                              {isInbound ? (
+                                <><ArrowDownLeft className="h-3.5 w-3.5" /> Client Reply · {r.senderName || r.repliedBy}</>
+                              ) : (
+                                <><ArrowUpRight className="h-3.5 w-3.5" /> Admin Follow-up · {r.repliedBy}</>
+                              )}
+                            </span>
+                            <span>{formatDate(r.repliedAt)}</span>
+                          </div>
+                          <div className="whitespace-pre-wrap text-xs text-gray-800 leading-relaxed bg-white/80 p-2.5 rounded border border-gray-100">
+                            {r.content}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-emerald-900/60">No follow-ups yet. Replies sent via the secure link inside this email will appear here automatically.</p>
+                )}
+              </div>
+
+              {/* Follow-up Reply Composer */}
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+                <h4 className="flex items-center gap-2 text-sm font-bold text-indigo-900">
+                  <Mail className="h-4 w-4 text-indigo-600" />
+                  Send Follow-up Reply
+                </h4>
+                <textarea
+                  rows={4}
+                  placeholder="Write a follow-up message in this thread..."
+                  value={replyText}
+                  onChange={(e) => handleReplyTextChange(e.target.value)}
+                  className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-sm text-gray-800 focus:border-indigo-500 focus:outline-none shadow-xs"
+                />
+                {sendResult && (
+                  <div
+                    className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                      sendResult.status === 'success'
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        : 'bg-rose-100 text-rose-800 border border-rose-300'
+                    }`}
+                  >
+                    {sendResult.status === 'success' ? (
+                      <CheckCircle className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <AlertTriangle className="h-4 w-4 text-rose-600" />
+                    )}
+                    {sendResult.message}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposeInitialTo(selectedSent.to.join(', '));
+                        setComposeInitialSubject(
+                          selectedSent.subject.startsWith('Re:')
+                            ? selectedSent.subject
+                            : `Re: ${selectedSent.subject}`
+                        );
+                        setSelectedSent(null);
+                        setComposeOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                      <PenSquare className="h-3.5 w-3.5" /> Open in Compose
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteSentEmail(selectedSent.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSending || !replyText.trim()}
+                    onClick={() => handleSentFollowUp(selectedSent, 'outbound', replyText)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-2 text-xs font-bold text-white shadow-md hover:opacity-95 disabled:opacity-50 transition"
+                  >
+                    <Send className={`h-3.5 w-3.5 ${isSending ? 'animate-bounce' : ''}`} />
+                    {isSending ? 'Sending...' : 'Send Follow-up'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* GMAIL-STYLE COMPOSE MAIL MODAL */}
+      <ComposeMailModal
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        initialTo={composeInitialTo}
+        initialSubject={composeInitialSubject}
+        onSent={(record) => {
+          setSentEmails((prev) => [record, ...prev]);
+          setActiveInbox('sent');
+        }}
+      />
     </div>
   );
 }
