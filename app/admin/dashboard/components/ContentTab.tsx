@@ -77,45 +77,6 @@ const DEFAULT_RADAR_CONFIG: RadarConfig = {
   maxCertifications: 3,
 };
 
-const DEFAULT_STUDY_ROADMAP: StudyRoadmapItem[] = [
-  {
-    id: "school",
-    stage: "School",
-    institution: "School Education",
-    period: "Foundation Years",
-    description: "Built academic fundamentals and consistent learning discipline.",
-    tags: ["Basics", "Discipline", "Curiosity"],
-    isHigherStudy: false,
-  },
-  {
-    id: "high-school",
-    stage: "High School",
-    institution: "Secondary Education",
-    period: "Higher Secondary",
-    description: "Strengthened core subjects and developed problem-solving ability.",
-    tags: ["Science", "Math", "Problem Solving"],
-    isHigherStudy: false,
-  },
-  {
-    id: "intermediate",
-    stage: "Intermediate",
-    institution: "Intermediate College",
-    period: "Pre-University",
-    description: "Prepared for advanced studies with structured technical focus.",
-    tags: ["Pre-University", "Focus", "Preparation"],
-    isHigherStudy: false,
-  },
-  {
-    id: "university",
-    stage: "Graduate / University",
-    institution: "GITAM University, Bengaluru",
-    period: "Current",
-    description: "Building practical AI and software systems through applied projects.",
-    tags: ["AI", "Engineering", "Projects"],
-    isHigherStudy: false,
-  },
-];
-
 const DEFAULT_SECTION_VISIBILITY: SectionVisibility = {
   hero: true,
   about: true,
@@ -260,24 +221,18 @@ export default function ContentTab() {
   });
 
   const normalizeStudyRoadmap = (input?: StudyRoadmapItem[] | null): StudyRoadmapItem[] => {
-    if (!Array.isArray(input) || input.length === 0) return DEFAULT_STUDY_ROADMAP;
-    const mapped = input
-      .map((item, index) => {
-        if (!item || !item.stage || !item.institution || !item.period || !item.description) {
-          return null;
-        }
-        return {
-          id: item.id || `roadmap-${index + 1}`,
-          stage: item.stage,
-          institution: item.institution,
-          period: item.period,
-          description: item.description,
-          tags: Array.isArray(item.tags) ? item.tags.filter(Boolean) : [],
-          isHigherStudy: Boolean(item.isHigherStudy),
-        };
-      })
-      .filter((item): item is StudyRoadmapItem => Boolean(item));
-    return mapped.length > 0 ? mapped : DEFAULT_STUDY_ROADMAP;
+    if (!Array.isArray(input)) return [];
+    return input
+      .filter((item): item is StudyRoadmapItem => Boolean(item && typeof item === "object"))
+      .map((item, index) => ({
+        id: item.id || `roadmap-${index + 1}`,
+        stage: String(item.stage || ""),
+        institution: String(item.institution || ""),
+        period: String(item.period || ""),
+        description: String(item.description || ""),
+        tags: Array.isArray(item.tags) ? item.tags.filter(Boolean) : [],
+        isHigherStudy: Boolean(item.isHigherStudy),
+      }));
   };
 
   const normalizeSectionVisibility = (
@@ -1322,10 +1277,10 @@ export default function ContentTab() {
               }
             >
               <div className="space-y-4">
-                {(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((item, idx) => {
+                {(content?.studyRoadmap || []).map((item, idx) => {
                   const stageMetrics = Array.isArray(content?.studyRoadmapMetrics)
                     ? content.studyRoadmapMetrics
-                    : (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) =>
+                    : (content?.studyRoadmap || []).map((entry) =>
                         DEFAULT_STAGE_METRIC(entry.id)
                       );
                   const currentMetric =
@@ -1333,7 +1288,7 @@ export default function ContentTab() {
                     DEFAULT_STAGE_METRIC(item.id);
                   const updateStageMetric = (patch: Partial<StudyRoadmapStageMetric>) => {
                     const merged = { ...currentMetric, ...patch };
-                    const nextMetrics = (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map(
+                    const nextMetrics = (content?.studyRoadmap || []).map(
                       (entry) =>
                         entry.id === item.id
                           ? merged
@@ -1364,7 +1319,7 @@ export default function ContentTab() {
                               checked={Boolean(item.isHigherStudy)}
                               disabled={!editMode}
                               onChange={(e) => {
-                                const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                                const next = [...(content?.studyRoadmap || [])];
                                 next[idx] = { ...next[idx], isHigherStudy: e.target.checked };
                                 patchContent({ studyRoadmap: next });
                               }}
@@ -1375,9 +1330,9 @@ export default function ContentTab() {
                           {editMode && (
                             <button
                               type="button"
-                              disabled={(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).length <= 1}
+                              disabled={(content?.studyRoadmap || []).length <= 1}
                               onClick={() => {
-                                const nextItems = (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).filter(
+                                const nextItems = (content?.studyRoadmap || []).filter(
                                   (_, index) => index !== idx
                                 );
                                 const nextMetrics = (content?.studyRoadmapMetrics || []).filter(
@@ -1408,7 +1363,7 @@ export default function ContentTab() {
                             value={item.stage}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              const next = [...(content?.studyRoadmap || [])];
                               next[idx] = { ...next[idx], stage: e.target.value };
                               patchContent({ studyRoadmap: next });
                             }}
@@ -1421,7 +1376,7 @@ export default function ContentTab() {
                             value={item.period}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              const next = [...(content?.studyRoadmap || [])];
                               next[idx] = { ...next[idx], period: e.target.value };
                               patchContent({ studyRoadmap: next });
                             }}
@@ -1434,7 +1389,7 @@ export default function ContentTab() {
                             value={item.institution}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              const next = [...(content?.studyRoadmap || [])];
                               next[idx] = { ...next[idx], institution: e.target.value };
                               patchContent({ studyRoadmap: next });
                             }}
@@ -1447,7 +1402,7 @@ export default function ContentTab() {
                             value={item.description}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              const next = [...(content?.studyRoadmap || [])];
                               next[idx] = { ...next[idx], description: e.target.value };
                               patchContent({ studyRoadmap: next });
                             }}
@@ -1462,7 +1417,7 @@ export default function ContentTab() {
                             onChange={(e) => {
                               const raw = e.target.value;
                               setRoadmapTagDrafts((prev) => ({ ...prev, [item.id]: raw }));
-                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              const next = [...(content?.studyRoadmap || [])];
                               next[idx] = {
                                 ...next[idx],
                                 tags: raw
@@ -1543,12 +1498,12 @@ export default function ContentTab() {
                         isHigherStudy: true,
                       };
                       const nextItems = [
-                        ...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP),
+                        ...(content?.studyRoadmap || []),
                         nextItem,
                       ];
                       const nextMetrics = [
                         ...(content?.studyRoadmapMetrics ||
-                          (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) =>
+                          (content?.studyRoadmap || []).map((entry) =>
                             DEFAULT_STAGE_METRIC(entry.id)
                           )),
                         DEFAULT_STAGE_METRIC(nextItem.id),
