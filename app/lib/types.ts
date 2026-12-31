@@ -54,6 +54,9 @@ export interface Skill {
   proficiency: number; // 0-100
   featured?: boolean;
   order?: number;
+  linkedProjectIds?: string[];
+  linkedCertificationIds?: string[];
+  linkedExperienceIds?: string[];
   created_at?: string;
   updated_at?: string;
 }

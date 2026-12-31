@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Skill } from "@/app/lib/types";
 import { BackButton } from "@/app/components/NavigationContext";
 import SkillIcon from "@/app/components/SkillIcon";
+import SkillEvidenceModal from "@/app/components/SkillEvidenceModal";
 import { usePortfolioContent } from "@/app/components/PortfolioContentProvider";
 import { getActiveThemeMode } from "@/app/lib/themeResolver";
 import { getPopAccent } from "@/app/components/theme3/popArtTokens";
@@ -18,6 +19,7 @@ interface SkillsPageClientProps {
 
 export default function SkillsPageClient({ initialSkills }: SkillsPageClientProps) {
   const [skills] = useState<Skill[]>(initialSkills);
+  const [activeSkill, setActiveSkill] = useState<Skill | null>(null);
   const { content } = usePortfolioContent();
   const isPopArt = getActiveThemeMode(content?.themeConfig) === "popart";
 
@@ -60,10 +62,19 @@ export default function SkillsPageClient({ initialSkills }: SkillsPageClientProp
                 return (
                   <motion.article
                     key={skill.id || index}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setActiveSkill(skill)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setActiveSkill(skill);
+                      }
+                    }}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(index * 0.03, 0.25) }}
-                    className="flex flex-col justify-between border-2 border-[#101010] bg-[#FFFFFF] p-6 pop-shadow-sm hover:-translate-y-1 transition-transform"
+                    className="group flex cursor-pointer flex-col justify-between border-2 border-[#101010] bg-[#FFFFFF] p-6 pop-shadow-sm hover:-translate-y-1 transition-transform"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3 mb-5">
@@ -82,11 +93,16 @@ export default function SkillsPageClient({ initialSkills }: SkillsPageClientProp
                         {skill.description}
                       </p>
                     </div>
-                    <div className="mt-6 h-2.5 w-full border-2 border-[#101010] bg-[#F3F3F3] overflow-hidden">
-                      <div
-                        className="h-full"
-                        style={{ width: `${pct}%`, backgroundColor: accent }}
-                      />
+                    <div className="mt-6 space-y-2">
+                      <div className="h-2.5 w-full border-2 border-[#101010] bg-[#F3F3F3] overflow-hidden">
+                        <div
+                          className="h-full"
+                          style={{ width: `${pct}%`, backgroundColor: accent }}
+                        />
+                      </div>
+                      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#101010]/55 group-hover:text-[#2457FF] transition-colors">
+                        View proof →
+                      </p>
                     </div>
                   </motion.article>
                 );
@@ -94,6 +110,12 @@ export default function SkillsPageClient({ initialSkills }: SkillsPageClientProp
             </div>
           )}
         </div>
+
+        <SkillEvidenceModal
+          skill={activeSkill}
+          onClose={() => setActiveSkill(null)}
+          variant="popart"
+        />
       </main>
     );
   }

@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Plus, Edit2, Trash2, Link2 } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import { SKILL_LOGO_PRESETS, SKILL_LOGO_CATEGORIES, resolveSkillIconUrl } from "@/app/lib/skillLogoCatalog";
-import type { Skill } from "@/app/lib/types";
+import type { Certification, ExperienceItem, Project, Skill } from "@/app/lib/types";
 import SkillIcon from "@/app/components/SkillIcon";
 import { LocalInput } from "@/app/components/LocalInput";
 import AIAssistButton from "./AIAssistButton";
@@ -18,6 +18,9 @@ const normalizeSkillIcon = (iconValue?: string) => {
 
 export default function SkillsTab() {
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [availableProjects, setAvailableProjects] = useState<Project[]>([]);
+  const [availableCerts, setAvailableCerts] = useState<Certification[]>([]);
+  const [availableExps, setAvailableExps] = useState<ExperienceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
@@ -31,15 +34,37 @@ export default function SkillsTab() {
     icon: SKILL_LOGO_PRESETS[0].url,
     featured: false,
     order: "",
+    linkedProjectIds: [] as string[],
+    linkedCertificationIds: [] as string[],
+    linkedExperienceIds: [] as string[],
   });
 
   const resetSkillForm = useCallback(() => {
-    setFormData({ title: "", description: "", proficiency: 75, icon: SKILL_LOGO_PRESETS[0].url, featured: false, order: "" });
+    setFormData({
+      title: "",
+      description: "",
+      proficiency: 75,
+      icon: SKILL_LOGO_PRESETS[0].url,
+      featured: false,
+      order: "",
+      linkedProjectIds: [],
+      linkedCertificationIds: [],
+      linkedExperienceIds: [],
+    });
     setEditingSkillId(null);
   }, []);
 
   useEffect(() => {
     loadSkills();
+    Promise.all([
+      adminAPI.getProjects().catch(() => ({ success: false, projects: [] })),
+      adminAPI.getCertifications().catch(() => ({ success: false, certifications: [] })),
+      fetch("/api/admin/experiences").then((r) => (r.ok ? r.json() : { experiences: [] })).catch(() => ({ experiences: [] })),
+    ]).then(([pRes, cRes, eRes]) => {
+      if (pRes.success) setAvailableProjects((pRes.projects as Project[]) || []);
+      if (cRes.success) setAvailableCerts((cRes.certifications as Certification[]) || []);
+      setAvailableExps(Array.isArray(eRes.experiences) ? eRes.experiences : []);
+    });
   }, []);
 
   const loadSkills = async () => {
@@ -70,6 +95,9 @@ export default function SkillsTab() {
             iconName: formData.icon,
             featured: formData.featured,
             order: formData.order !== "" ? parseInt(formData.order) : null,
+            linkedProjectIds: formData.linkedProjectIds,
+            linkedCertificationIds: formData.linkedCertificationIds,
+            linkedExperienceIds: formData.linkedExperienceIds,
           })
         : await adminAPI.createSkill({
             title: formData.title,
@@ -78,6 +106,9 @@ export default function SkillsTab() {
             iconName: formData.icon,
             featured: formData.featured,
             order: formData.order !== "" ? parseInt(formData.order) : null,
+            linkedProjectIds: formData.linkedProjectIds,
+            linkedCertificationIds: formData.linkedCertificationIds,
+            linkedExperienceIds: formData.linkedExperienceIds,
           });
       if (res.success) {
         alert(editingSkillId ? "Skill updated successfully!" : "Skill added successfully!");
@@ -103,6 +134,9 @@ export default function SkillsTab() {
       icon: normalizeSkillIcon(skill.icon) || SKILL_LOGO_PRESETS[0].url,
       featured: Boolean(skill.featured),
       order: skill.order?.toString() || "",
+      linkedProjectIds: Array.isArray(skill.linkedProjectIds) ? skill.linkedProjectIds : [],
+      linkedCertificationIds: Array.isArray(skill.linkedCertificationIds) ? skill.linkedCertificationIds : [],
+      linkedExperienceIds: Array.isArray(skill.linkedExperienceIds) ? skill.linkedExperienceIds : [],
     });
     setEditingSkillId(skill.id);
     setShowForm(true);
@@ -283,6 +317,75 @@ export default function SkillsTab() {
               className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg bg-white text-black placeholder-gray-400 focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-200 transition"
             />
           </div>
+          {/* Linked Evidence (Projects, Certifications, Experiences) */}
+          <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-gray-800">
+              <Link2 className="h-4 w-4 text-[var(--accent)]" />
+              Linked Evidence
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {(
+                [
+                  {
+                    label: "Projects",
+                    key: "linkedProjectIds" as const,
+                    items: availableProjects.map((p) => ({ id: p.id, text: p.title })),
+                  },
+                  {
+                    label: "Certifications",
+                    key: "linkedCertificationIds" as const,
+                    items: availableCerts.map((c) => ({ id: c.id, text: c.title })),
+                  },
+                  {
+                    label: "Experience",
+                    key: "linkedExperienceIds" as const,
+                    items: availableExps.map((e) => ({
+                      id: e.id,
+                      text: `${e.role} @ ${e.companyName}`,
+                    })),
+                  },
+                ]
+              ).map((group) => {
+                const selected = formData[group.key];
+                return (
+                  <div key={group.key} className="rounded-lg border border-gray-200 bg-white p-2.5">
+                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                      {group.label} ({selected.length})
+                    </p>
+                    {group.items.length === 0 ? (
+                      <p className="text-[11px] text-gray-400">None yet</p>
+                    ) : (
+                      <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
+                        {group.items.map((item) => {
+                          const checked = selected.includes(item.id);
+                          return (
+                            <label
+                              key={item.id}
+                              className="flex items-center gap-2 rounded px-1.5 py-1 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [...selected, item.id]
+                                    : selected.filter((id) => id !== item.id);
+                                  setFormData((prev) => ({ ...prev, [group.key]: next }));
+                                }}
+                                className="h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
+                              />
+                              <span className="truncate">{item.text}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2">
             <input
               type="checkbox"
@@ -342,6 +445,27 @@ export default function SkillsTab() {
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div className="bg-violet-600 h-2 rounded-full" style={{ width: `${skill.proficiency || 75}%` }}></div>
               </div>
+              {((skill.linkedProjectIds?.length || 0) +
+                (skill.linkedCertificationIds?.length || 0) +
+                (skill.linkedExperienceIds?.length || 0)) > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                  {(skill.linkedProjectIds?.length || 0) > 0 && (
+                    <span className="rounded bg-blue-50 px-2 py-0.5 text-blue-700">
+                      {skill.linkedProjectIds?.length} Projects
+                    </span>
+                  )}
+                  {(skill.linkedCertificationIds?.length || 0) > 0 && (
+                    <span className="rounded bg-rose-50 px-2 py-0.5 text-rose-700">
+                      {skill.linkedCertificationIds?.length} Certs
+                    </span>
+                  )}
+                  {(skill.linkedExperienceIds?.length || 0) > 0 && (
+                    <span className="rounded bg-amber-50 px-2 py-0.5 text-amber-800">
+                      {skill.linkedExperienceIds?.length} Exp
+                    </span>
+                  )}
+                </div>
+              )}
             </motion.div>
           ))
         )}

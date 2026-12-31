@@ -9,6 +9,7 @@ import { prioritizeFeatured } from "@/app/lib/contentOrdering";
 import { usePortfolioContent } from "../PortfolioContentProvider";
 import { getSiteCopy } from "@/app/lib/siteCopy";
 import SkillIcon from "../SkillIcon";
+import SkillEvidenceModal from "../SkillEvidenceModal";
 import { POP_EASE, POP_VIEWPORT } from "./motion/transitions";
 import {
   PopCounter,
@@ -29,6 +30,7 @@ export default function PopSkills({
 }: PopSkillsProps) {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeSkill, setActiveSkill] = useState<Skill | null>(null);
 
   const { content } = usePortfolioContent();
   const siteCopy = getSiteCopy(content);
@@ -166,6 +168,15 @@ export default function PopSkills({
                 >
                   <PopTiltCard reducedMotion={reducedMotion} className="h-full">
                     <motion.article
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveSkill(skill)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setActiveSkill(skill);
+                        }
+                      }}
                       initial={reducedMotion ? false : { opacity: 0, y: 26, scale: 0.96 }}
                       whileInView={reducedMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
                       viewport={POP_VIEWPORT}
@@ -174,7 +185,7 @@ export default function PopSkills({
                         delay: (idx % 3) * 0.08,
                         ease: POP_EASE.editorial,
                       }}
-                      className={`group flex h-full flex-col justify-between border-[1.5px] sm:border-2 border-[#101010] p-3.5 sm:p-7 pop-shadow-sm transition-shadow duration-300 ${hoverShadow} ${
+                      className={`group flex h-full cursor-pointer flex-col justify-between border-[1.5px] sm:border-2 border-[#101010] p-3.5 sm:p-7 pop-shadow-sm transition-shadow duration-300 ${hoverShadow} ${
                         isHeroSkill
                           ? "min-h-[156px] sm:min-h-0 bg-[#FFFFFF] pop-shadow-blue"
                           : "min-h-[132px] sm:min-h-0 bg-[#FFFFFF]"
@@ -250,6 +261,10 @@ export default function PopSkills({
                             className="h-full w-full"
                           />
                         </div>
+                        <div className="mt-2 flex items-center justify-between text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#101010]/55 group-hover:text-[#2457FF] transition-colors">
+                          <span>View proof</span>
+                          <span>→</span>
+                        </div>
                       </div>
                     </motion.article>
                   </PopTiltCard>
@@ -259,6 +274,12 @@ export default function PopSkills({
           </div>
         )}
       </div>
+
+      <SkillEvidenceModal
+        skill={activeSkill}
+        onClose={() => setActiveSkill(null)}
+        variant="popart"
+      />
     </section>
   );
 }

@@ -49,7 +49,19 @@ export async function POST(request: NextRequest) {
     if (!auth.ok) return addCorsHeaders(auth.response);
 
     console.log('[API] Creating new skill...');
-    const { title, description, proficiency, iconName, icon, color, bgColor, featured } = await request.json();
+    const {
+      title,
+      description,
+      proficiency,
+      iconName,
+      icon,
+      color,
+      bgColor,
+      featured,
+      linkedProjectIds,
+      linkedCertificationIds,
+      linkedExperienceIds,
+    } = await request.json();
 
     if (!title) {
       console.warn('[API] Missing required field: title');
@@ -77,6 +89,9 @@ export async function POST(request: NextRequest) {
       color: color || '#7c3aed',
       bgColor: bgColor || '#ede9fe',
       featured: Boolean(featured),
+      linkedProjectIds: Array.isArray(linkedProjectIds) ? linkedProjectIds.filter(Boolean) : [],
+      linkedCertificationIds: Array.isArray(linkedCertificationIds) ? linkedCertificationIds.filter(Boolean) : [],
+      linkedExperienceIds: Array.isArray(linkedExperienceIds) ? linkedExperienceIds.filter(Boolean) : [],
     });
 
     console.log('[API] Skill created successfully:', newSkill.id);

@@ -43,7 +43,19 @@ export async function PUT(
     if (!auth.ok) return auth.response;
 
     const { id } = await params;
-    const { title, description, proficiency, iconName, icon, color, bgColor, featured } = await request.json();
+    const {
+      title,
+      description,
+      proficiency,
+      iconName,
+      icon,
+      color,
+      bgColor,
+      featured,
+      linkedProjectIds,
+      linkedCertificationIds,
+      linkedExperienceIds,
+    } = await request.json();
 
     if (proficiency && (proficiency < 0 || proficiency > 100)) {
       return NextResponse.json(
@@ -60,6 +72,9 @@ export async function PUT(
       color,
       bgColor: bgColor,
       featured,
+      ...(Array.isArray(linkedProjectIds) ? { linkedProjectIds: linkedProjectIds.filter(Boolean) } : {}),
+      ...(Array.isArray(linkedCertificationIds) ? { linkedCertificationIds: linkedCertificationIds.filter(Boolean) } : {}),
+      ...(Array.isArray(linkedExperienceIds) ? { linkedExperienceIds: linkedExperienceIds.filter(Boolean) } : {}),
     });
 
     await logAdminAudit({
