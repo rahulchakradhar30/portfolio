@@ -4,6 +4,7 @@ import { assertAdminSession } from '@/app/lib/adminAuth';
 import { getAdminSecurityDoc, saveAdminSecurityDoc } from '@/app/lib/admin2FA';
 import { asyncEnforceAdminRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
+import { resolveWebAuthnParams } from '@/app/lib/webauthn';
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,9 +21,7 @@ export async function POST(request: NextRequest) {
     const email = auth.decoded.email || 'admin';
     const doc = await getAdminSecurityDoc(uid);
 
-    const hostname = request.nextUrl.hostname;
-    const rpID = process.env.WEBAUTHN_RP_ID || hostname;
-    const rpName = process.env.WEBAUTHN_RP_NAME || 'Admin Security Portal';
+    const { rpID, rpName } = resolveWebAuthnParams(request);
 
     const existingPasskeys = doc.passkeys || [];
 

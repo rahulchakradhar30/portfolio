@@ -3,6 +3,7 @@ import { verifyRegistrationResponse, RegistrationResponseJSON } from '@simpleweb
 import { assertAdminSession } from '@/app/lib/adminAuth';
 import { getAdminSecurityDoc, saveAdminSecurityDoc, type PasskeyCredential } from '@/app/lib/admin2FA';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
+import { resolveWebAuthnParams } from '@/app/lib/webauthn';
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,14 +36,14 @@ export async function POST(request: NextRequest) {
     }
 
     const expectedChallenge = doc.pendingWebAuthnChallenge;
-    const expectedOrigin = process.env.WEBAUTHN_ORIGIN || request.nextUrl.origin;
-    const expectedRPID = process.env.WEBAUTHN_RP_ID || request.nextUrl.hostname;
+    const { expectedOrigins, expectedRPIDs } = resolveWebAuthnParams(request);
 
     const verification = await verifyRegistrationResponse({
       response: registrationResponse,
       expectedChallenge,
-      expectedOrigin,
-      expectedRPID,
+      expectedOrigin: expectedOrigins,
+      expectedRPID: expectedRPIDs,
+      requireUserVerification: false,
     });
 
     if (!verification.verified || !verification.registrationInfo) {

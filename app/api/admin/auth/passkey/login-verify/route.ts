@@ -5,6 +5,7 @@ import { ADMIN_SESSION_COOKIE } from '@/app/lib/adminAuth';
 import { getAdminSecurityDoc, saveAdminSecurityDoc, resolveUsable2FAMethods } from '@/app/lib/admin2FA';
 import { asyncEnforceAdminRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
+import { resolveWebAuthnParams } from '@/app/lib/webauthn';
 
 const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 5; // 5 days
 
@@ -63,19 +64,21 @@ export async function POST(request: NextRequest) {
     }
 
     const expectedChallenge = doc.pendingWebAuthnChallenge;
-    const expectedOrigin = process.env.WEBAUTHN_ORIGIN || request.nextUrl.origin;
-    const expectedRPID = process.env.WEBAUTHN_RP_ID || request.nextUrl.hostname;
+    const { expectedOrigins, expectedRPIDs } = resolveWebAuthnParams(request);
 
     const verification = await verifyAuthenticationResponse({
       response: authResponse,
       expectedChallenge,
-      expectedOrigin,
-      expectedRPID,
+      expectedOrigin: expectedOrigins,
+      expectedRPID: expectedRPIDs,
+      requireUserVerification: false,
       credential: {
         id: passkey.id,
-        publicKey: Buffer.from(passkey.publicKey, 'base64url'),
-        counter: passkey.counter,
-        transports: passkey.transports as AuthenticatorTransportFuture[],
+        publicKey: new Uint8Array(Buffer.from(passkey.publicKey, 'base64url')),
+        counter: Number(passkey.counter || 0),
+        ...(Array.isArray(passkey.transports) && passkey.transports.length > 0
+          ? { transports: passkey.transports as AuthenticatorTransportFuture[] }
+          : {}),
       },
     });
 

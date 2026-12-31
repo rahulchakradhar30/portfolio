@@ -4,6 +4,7 @@ import { getAdminAuth } from '@/app/lib/firebaseAdmin';
 import { getAdminSecurityDoc, saveAdminSecurityDoc, resolveUsable2FAMethods } from '@/app/lib/admin2FA';
 import { asyncEnforceAdminRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
+import { resolveWebAuthnParams } from '@/app/lib/webauthn';
 
 export async function POST(request: NextRequest) {
   try {
@@ -43,14 +44,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Passkey is not configured or enabled for this account.' }, { status: 400 });
     }
 
-    const hostname = request.nextUrl.hostname;
-    const rpID = process.env.WEBAUTHN_RP_ID || hostname;
+    const { rpID } = resolveWebAuthnParams(request);
 
     const options = await generateAuthenticationOptions({
       rpID,
       allowCredentials: doc.passkeys.map((pk) => ({
         id: pk.id,
-        transports: pk.transports as AuthenticatorTransportFuture[],
+        ...(Array.isArray(pk.transports) && pk.transports.length > 0
+          ? { transports: pk.transports as AuthenticatorTransportFuture[] }
+          : {}),
       })),
       userVerification: 'preferred',
     });

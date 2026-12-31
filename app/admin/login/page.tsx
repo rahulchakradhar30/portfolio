@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { assertFirebaseClientConfig, firebaseAuth } from '@/app/lib/firebaseClient';
 import { startAuthentication } from '@simplewebauthn/browser';
+import { KeyRound, Mail, Smartphone } from 'lucide-react';
 
 // ── Types ───────────────────────────────────────────────────────────
 type LoginStep = 'credentials' | 'choose-2fa' | 'otp' | 'totp' | 'passkey' | 'forgot-password';
@@ -943,8 +944,8 @@ export default function AdminLoginPage() {
                       onClick={() => handleSelectLoginMethod('EMAIL_OTP')}
                       className="w-full flex items-center gap-4 rounded-2xl border border-[#7a5f47]/15 bg-white p-4 text-left transition-all hover:border-[#8d6b4e] hover:bg-[#fbf7f0] hover:shadow-md disabled:opacity-60 group"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100/60 text-amber-800 font-bold text-xl group-hover:scale-105 transition-transform">
-                        ✉️
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 text-amber-800 group-hover:scale-105 transition-transform">
+                        <Mail className="h-5 w-5" strokeWidth={2.2} />
                       </div>
                       <div className="flex-1">
                         <h4 className="font-bold text-[#2f241b] text-base group-hover:text-[#8d6b4e] transition-colors">
@@ -964,8 +965,8 @@ export default function AdminLoginPage() {
                       onClick={() => handleSelectLoginMethod('TOTP')}
                       className="w-full flex items-center gap-4 rounded-2xl border border-[#7a5f47]/15 bg-white p-4 text-left transition-all hover:border-[#8d6b4e] hover:bg-[#fbf7f0] hover:shadow-md disabled:opacity-60 group"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/60 text-blue-800 font-bold text-xl group-hover:scale-105 transition-transform">
-                        📱
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/70 text-blue-800 group-hover:scale-105 transition-transform">
+                        <Smartphone className="h-5 w-5" strokeWidth={2.2} />
                       </div>
                       <div className="flex-1">
                         <h4 className="font-bold text-[#2f241b] text-base group-hover:text-[#8d6b4e] transition-colors">
@@ -985,8 +986,8 @@ export default function AdminLoginPage() {
                       onClick={() => handleSelectLoginMethod('PASSKEY')}
                       className="w-full flex items-center gap-4 rounded-2xl border border-[#7a5f47]/15 bg-white p-4 text-left transition-all hover:border-[#8d6b4e] hover:bg-[#fbf7f0] hover:shadow-md disabled:opacity-60 group"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100/60 text-purple-800 font-bold text-xl group-hover:scale-105 transition-transform">
-                        🔑
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100/70 text-purple-800 group-hover:scale-105 transition-transform">
+                        <KeyRound className="h-5 w-5" strokeWidth={2.2} />
                       </div>
                       <div className="flex-1">
                         <h4 className="font-bold text-[#2f241b] text-base group-hover:text-[#8d6b4e] transition-colors">
