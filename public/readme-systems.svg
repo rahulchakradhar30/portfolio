@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Core Interactive Systems and Proof Graph">
+  <defs>
+    <pattern id="g3" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#101010" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="420" fill="#FFFFFF"/>
+  <rect width="1200" height="420" fill="url(#g3)"/>
+  <rect x="18" y="18" width="1164" height="384" fill="none" stroke="#101010" stroke-width="3"/>
+
+  <!-- Section Rule -->
+  <rect x="46" y="42" width="34" height="24" fill="#FF3535" stroke="#101010" stroke-width="2"/>
+  <text x="63" y="58" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="900" fill="#FFFFFF">03</text>
+  <text x="92" y="58" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="800" letter-spacing="2.2" fill="#101010">CONNECTED SYSTEMS  ·  EXPERIENCE ARCHITECTURE</text>
+  <line x1="46" y1="78" x2="1154" y2="78" stroke="#101010" stroke-width="2"/>
+
+  <!-- 6 Bento Capability Cards (3x2) -->
+  <!-- Row 1 -->
+  <g transform="translate(46, 102)">
+    <rect x="6" y="6" width="348" height="126" fill="#2457FF"/>
+    <rect width="348" height="126" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect x="16" y="16" width="106" height="20" fill="#FFD83D" stroke="#101010" stroke-width="1.5"/>
+    <text x="69" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" fill="#101010">PROOF GRAPH</text>
+    <text x="16" y="64" font-family="-apple-system, sans-serif" font-size="17" font-weight="900" fill="#101010">Skill Evidence Modal</text>
+    <text x="16" y="86" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Click any skill to trace verified links across</text>
+    <text x="16" y="104" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Projects, Certifications &amp; Experience.</text>
+  </g>
+
+  <g transform="translate(426, 102)">
+    <rect x="6" y="6" width="348" height="126" fill="#101010"/>
+    <rect width="348" height="126" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect x="16" y="16" width="114" height="20" fill="#2457FF" stroke="#101010" stroke-width="1.5"/>
+    <text x="73" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" fill="#FFFFFF">CASE STUDIES</text>
+    <text x="16" y="64" font-family="-apple-system, sans-serif" font-size="17" font-weight="900" fill="#101010">Rich Editorial Projects</text>
+    <text x="16" y="86" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Word-style HTML formatting, cover crop grid,</text>
+    <text x="16" y="104" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">problem/solution spread &amp; KPI metrics.</text>
+  </g>
+
+  <g transform="translate(806, 102)">
+    <rect x="6" y="6" width="348" height="126" fill="#FFD83D" stroke="#101010" stroke-width="1.5"/>
+    <rect width="348" height="126" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect x="16" y="16" width="120" height="20" fill="#FF3535" stroke="#101010" stroke-width="1.5"/>
+    <text x="76" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" fill="#FFFFFF">TWO-WAY COMMS</text>
+    <text x="16" y="64" font-family="-apple-system, sans-serif" font-size="17" font-weight="900" fill="#101010">Private Reply Threads</text>
+    <text x="16" y="86" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Dedicated mobile/desktop chat per inquiry</text>
+    <text x="16" y="104" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">plus rich-text outbound mail composer.</text>
+  </g>
+
+  <!-- Row 2 -->
+  <g transform="translate(46, 252)">
+    <rect x="6" y="6" width="348" height="126" fill="#101010"/>
+    <rect width="348" height="126" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect x="16" y="16" width="106" height="20" fill="#101010"/>
+    <text x="69" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" fill="#FFD83D">AI CO-PILOT</text>
+    <text x="16" y="64" font-family="-apple-system, sans-serif" font-size="17" font-weight="900" fill="#101010">Brand-Trained Assistant</text>
+    <text x="16" y="86" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Drafts case studies, replies, emails, bios &amp;</text>
+    <text x="16" y="104" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">SEO copy grounded in live portfolio data.</text>
+  </g>
+
+  <g transform="translate(426, 252)">
+    <rect x="6" y="6" width="348" height="126" fill="#FF3535"/>
+    <rect width="348" height="126" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect x="16" y="16" width="122" height="20" fill="#FFD83D" stroke="#101010" stroke-width="1.5"/>
+    <text x="77" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" fill="#101010">NAV STACK</text>
+    <text x="16" y="64" font-family="-apple-system, sans-serif" font-size="17" font-weight="900" fill="#101010">Exact Scroll Restore</text>
+    <text x="16" y="86" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Deterministic history stack returns visitors</text>
+    <text x="16" y="104" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">to the exact section &amp; scroll position.</text>
+  </g>
+
+  <g transform="translate(806, 252)">
+    <rect x="6" y="6" width="348" height="126" fill="#2457FF"/>
+    <rect width="348" height="126" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect x="16" y="16" width="110" height="20" fill="#2457FF"/>
+    <text x="71" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" fill="#FFFFFF">LIVE SEO</text>
+    <text x="16" y="64" font-family="-apple-system, sans-serif" font-size="17" font-weight="900" fill="#101010">Dynamic Metadata</text>
+    <text x="16" y="86" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Title, description, OpenGraph, Twitter &amp;</text>
+    <text x="16" y="104" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">keywords sync live from the studio.</text>
+  </g>
+</svg>

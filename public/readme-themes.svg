@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 410" width="1200" height="410" role="img" aria-label="Three Isolated Theme Architectures">
+  <defs>
+    <pattern id="g1" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#101010" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="410" fill="#FFFFFF"/>
+  <rect width="1200" height="410" fill="url(#g1)"/>
+  <rect x="18" y="18" width="1164" height="374" fill="none" stroke="#101010" stroke-width="3"/>
+
+  <!-- Section Rule -->
+  <rect x="46" y="42" width="34" height="24" fill="#FFD83D" stroke="#101010" stroke-width="2"/>
+  <text x="63" y="58" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="900" fill="#101010">01</text>
+  <text x="92" y="58" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="800" letter-spacing="2.2" fill="#101010">THREE ISOLATED THEME WORLDS  ·  ONE LIVE CMS</text>
+  <line x1="46" y1="78" x2="1154" y2="78" stroke="#101010" stroke-width="2"/>
+
+  <!-- Card 1: Theme 01 Editorial Paper -->
+  <g transform="translate(46, 102)">
+    <rect x="8" y="8" width="344" height="254" fill="#101010"/>
+    <rect width="344" height="254" fill="#FDFBF7" stroke="#101010" stroke-width="2.5"/>
+    <rect width="344" height="34" fill="#EFE7DA"/>
+    <line x1="0" y1="34" x2="344" y2="34" stroke="#101010" stroke-width="2"/>
+    <text x="16" y="21" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="800" letter-spacing="1.6" fill="#5F4A38">THEME 01  ·  EDITORIAL PAPER</text>
+    <!-- Mini paper wireframe -->
+    <rect x="18" y="52" width="120" height="12" fill="#8D6B4E"/>
+    <rect x="18" y="72" width="210" height="8" fill="#5F4A38" fill-opacity="0.35"/>
+    <rect x="18" y="86" width="180" height="8" fill="#5F4A38" fill-opacity="0.25"/>
+    <rect x="242" y="52" width="84" height="62" rx="8" fill="#E9DFCF" stroke="#8D6B4E" stroke-width="1.5"/>
+    <line x1="18" y1="130" x2="326" y2="130" stroke="#8D6B4E" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="18" y="158" font-family="-apple-system, sans-serif" font-size="18" font-weight="800" fill="#2F241B">Archival Paper</text>
+    <text x="18" y="179" font-family="-apple-system, sans-serif" font-size="12" fill="#6A5846">Warm typography, glass surface layers,</text>
+    <text x="18" y="196" font-family="-apple-system, sans-serif" font-size="12" fill="#6A5846">and independent motion-blur controls.</text>
+    <rect x="18" y="216" width="112" height="22" fill="#8D6B4E"/>
+    <text x="74" y="231" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="800" letter-spacing="1" fill="#FFFFFF">PAPER PACK</text>
+  </g>
+
+  <!-- Card 2: Theme 02 Immersive Room -->
+  <g transform="translate(428, 102)">
+    <rect x="8" y="8" width="344" height="254" fill="#101010"/>
+    <rect width="344" height="254" fill="#18181B" stroke="#101010" stroke-width="2.5"/>
+    <rect width="344" height="34" fill="#27272A"/>
+    <line x1="0" y1="34" x2="344" y2="34" stroke="#3F3F46" stroke-width="1.5"/>
+    <text x="16" y="21" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="800" letter-spacing="1.6" fill="#E4E4E7">THEME 02  ·  IMMERSIVE ROOM</text>
+    <!-- Mini spatial perspective grid -->
+    <polygon points="18,52 108,66 108,118 18,128" fill="#27272A" stroke="#71717A" stroke-width="1.5"/>
+    <rect x="122" y="56" width="100" height="62" fill="#27272A" stroke="#A1A1AA" stroke-width="1.5"/>
+    <polygon points="236,66 326,52 326,128 236,118" fill="#27272A" stroke="#71717A" stroke-width="1.5"/>
+    <circle cx="172" cy="87" r="14" fill="#2457FF" fill-opacity="0.35" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="18" y="158" font-family="-apple-system, sans-serif" font-size="18" font-weight="800" fill="#FFFFFF">Spatial Showcase</text>
+    <text x="18" y="179" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">Gallery-style walls presenting projects,</text>
+    <text x="18" y="196" font-family="-apple-system, sans-serif" font-size="12" fill="#A1A1AA">skills, and credentials in depth.</text>
+    <rect x="18" y="216" width="116" height="22" fill="#3F3F46"/>
+    <text x="76" y="231" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="800" letter-spacing="1" fill="#FFFFFF">SPATIAL PACK</text>
+  </g>
+
+  <!-- Card 3: Theme 03 White Pop Art Ocean (ACTIVE) -->
+  <g transform="translate(810, 102)">
+    <rect x="8" y="8" width="344" height="254" fill="#2457FF"/>
+    <rect width="344" height="254" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <rect width="344" height="34" fill="#101010"/>
+    <text x="16" y="21" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="800" letter-spacing="1.6" fill="#FFD83D">THEME 03  ·  POP ART OCEAN</text>
+    <circle cx="326" cy="17" r="4.5" fill="#10B981"/>
+    <!-- Mini pop art ocean artboard -->
+    <rect x="18" y="52" width="136" height="22" fill="#2457FF" stroke="#101010" stroke-width="1.8"/>
+    <text x="26" y="67" font-family="-apple-system, sans-serif" font-size="10" font-weight="900" fill="#FFFFFF">CHAKRADHAR</text>
+    <rect x="18" y="82" width="90" height="10" fill="#FFD83D" stroke="#101010" stroke-width="1.5"/>
+    <path d="M18,118 Q60,104 102,118 T186,118 T270,118 T326,112" fill="none" stroke="#2457FF" stroke-width="2"/>
+    <path d="M236,80 Q254,66 274,80 Q254,94 236,80 Z" fill="#FF3535" stroke="#101010" stroke-width="1.5"/>
+    <polygon points="236,80 225,71 225,89" fill="#FFD83D" stroke="#101010" stroke-width="1.5"/>
+    <circle cx="292" cy="64" r="4" fill="#FFFFFF" stroke="#2457FF" stroke-width="1.5"/>
+    <circle cx="304" cy="54" r="2.5" fill="#2457FF"/>
+    <text x="18" y="158" font-family="-apple-system, sans-serif" font-size="18" font-weight="900" fill="#101010">Living Ocean UI</text>
+    <text x="18" y="179" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">Zero-gravity motion, fish, diver, dolphins,</text>
+    <text x="18" y="196" font-family="-apple-system, sans-serif" font-size="12" fill="#101010" fill-opacity="0.72">caustic rays &amp; procedural Web Audio.</text>
+    <rect x="18" y="216" width="126" height="22" fill="#FFD83D" stroke="#101010" stroke-width="1.8"/>
+    <text x="81" y="231" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.5" font-weight="900" letter-spacing="1" fill="#101010">ACTIVE · ISOLATED</text>
+  </g>
+</svg>
