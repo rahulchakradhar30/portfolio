@@ -646,6 +646,12 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
   const hireUnreadCount = hireRequests.filter((request) => !request.read).length;
   const sentUnreadCount = sentEmails.filter((mail) => mail.read === false).length;
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('admin-unread-updated'));
+    }
+  }, [contactUnreadCount, hireUnreadCount, sentUnreadCount]);
+
   return (
     <div className="space-y-6">
       {/* Header & Section Selector */}

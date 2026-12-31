@@ -31,6 +31,10 @@ import {
 } from "lucide-react";
 import type { AdminUser } from "@/app/lib/types";
 
+function formatBadgeCount(count: number): string {
+  return count > 9 ? "9+" : String(count);
+}
+
 export interface AdminTabDefinition {
   id: string;
   label: string;
@@ -94,6 +98,60 @@ export default function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopMode, setDesktopMode] = useState<DesktopSidebarMode>("expanded");
   const [navQuery, setNavQuery] = useState("");
+  const [unreadCounts, setUnreadCounts] = useState<{ messages: number; hireRequests: number }>({
+    messages: 0,
+    hireRequests: 0,
+  });
+
+  // Live unread notification count fetcher for Contact Messages & Hire Requests
+  useEffect(() => {
+    let active = true;
+    const fetchCounts = async () => {
+      try {
+        const [msgRes, hireRes] = await Promise.all([
+          fetch("/api/admin/messages", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          fetch("/api/admin/hire", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ]);
+        if (!active) return;
+
+        const msgUnread = Array.isArray(msgRes?.messages)
+          ? msgRes.messages.filter((m: { read?: boolean }) => !m.read).length
+          : 0;
+        const hireUnread = Array.isArray(hireRes?.hireRequests)
+          ? hireRes.hireRequests.filter((h: { read?: boolean }) => !h.read).length
+          : 0;
+
+        setUnreadCounts({ messages: msgUnread, hireRequests: hireUnread });
+      } catch {
+        // ignore transient fetch errors
+      }
+    };
+
+    fetchCounts();
+    const interval = window.setInterval(fetchCounts, 45_000);
+    const onRefresh = () => fetchCounts();
+    const onFocus = () => fetchCounts();
+
+    window.addEventListener("admin-unread-updated", onRefresh);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("admin-unread-updated", onRefresh);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [activeTab]);
+
+  const getTabBadge = (tabId: string): number => {
+    if (tabId === "messages") return unreadCounts.messages;
+    if (tabId === "hireRequests") return unreadCounts.hireRequests;
+    return 0;
+  };
 
   // Restore saved desktop sidebar mode
   useEffect(() => {
@@ -256,13 +314,14 @@ export default function AdminShell({
               {items.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
+                const badgeCount = getTabBadge(tab.id);
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => handleNavClick(tab.id)}
-                    title={desktopMode === "collapsed" ? `${tab.label} (${tab.group})` : undefined}
-                    className={`w-full flex items-center rounded-xl border-2 text-sm font-semibold transition-all duration-150 ${
+                    title={desktopMode === "collapsed" ? `${tab.label}${badgeCount > 0 ? ` (${formatBadgeCount(badgeCount)} new)` : ""}` : undefined}
+                    className={`relative w-full flex items-center rounded-xl border-2 text-sm font-semibold transition-all duration-150 ${
                       desktopMode === "collapsed"
                         ? "justify-center px-2 py-2.5"
                         : "gap-2.5 px-3 py-2.5"
@@ -274,7 +333,31 @@ export default function AdminShell({
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     {desktopMode === "expanded" && (
-                      <span className="truncate">{tab.label}</span>
+                      <>
+                        <span className="flex-1 truncate text-left">{tab.label}</span>
+                        {badgeCount > 0 && (
+                          <span
+                            className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums ${
+                              isActive
+                                ? "bg-white text-[#101010]"
+                                : tab.id === "hireRequests"
+                                ? "bg-[#2457FF] text-white"
+                                : "bg-red-500 text-white"
+                            }`}
+                          >
+                            {formatBadgeCount(badgeCount)}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {desktopMode === "collapsed" && badgeCount > 0 && (
+                      <span
+                        className={`absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-black leading-none text-white tabular-nums ${
+                          tab.id === "hireRequests" ? "bg-[#2457FF]" : "bg-red-500"
+                        }`}
+                      >
+                        {formatBadgeCount(badgeCount)}
+                      </span>
                     )}
                   </button>
                 );
@@ -386,6 +469,7 @@ export default function AdminShell({
                     {items.map((tab) => {
                       const Icon = tab.icon;
                       const isActive = activeTab === tab.id;
+                      const badgeCount = getTabBadge(tab.id);
                       return (
                         <button
                           key={tab.id}
@@ -401,7 +485,22 @@ export default function AdminShell({
                             <Icon className="h-4.5 w-4.5 shrink-0" />
                             <span className="truncate">{tab.label}</span>
                           </span>
-                          {isActive && <ChevronRight className="h-4 w-4 shrink-0" />}
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            {badgeCount > 0 && (
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums ${
+                                  isActive
+                                    ? "bg-white text-[#101010]"
+                                    : tab.id === "hireRequests"
+                                    ? "bg-[#2457FF] text-white"
+                                    : "bg-red-500 text-white"
+                                }`}
+                              >
+                                {formatBadgeCount(badgeCount)}
+                              </span>
+                            )}
+                            {isActive && <ChevronRight className="h-4 w-4 shrink-0" />}
+                          </span>
                         </button>
                       );
                     })}
@@ -516,18 +615,30 @@ export default function AdminShell({
         {quickBottomTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
+          const badgeCount = getTabBadge(tab.id);
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => handleNavClick(tab.id)}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-bold transition ${
+              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-bold transition ${
                 isActive
                   ? "bg-[var(--accent)] text-white"
                   : "text-[var(--foreground)]/70 active:bg-[var(--surface-soft)]"
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <span className="relative inline-flex">
+                <Icon className="h-4 w-4 shrink-0" />
+                {badgeCount > 0 && (
+                  <span
+                    className={`absolute -top-1.5 -right-2.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-1 text-[8px] font-black leading-none text-white tabular-nums ${
+                      tab.id === "hireRequests" ? "bg-[#2457FF]" : "bg-red-500"
+                    }`}
+                  >
+                    {formatBadgeCount(badgeCount)}
+                  </span>
+                )}
+              </span>
               <span className="truncate">{tab.shortLabel || tab.label}</span>
             </button>
           );
