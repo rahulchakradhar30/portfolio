@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import PaperBackground from "./PaperBackground";
 import { usePortfolioContent } from "./PortfolioContentProvider";
 import { getActiveThemeMode } from "@/app/lib/themeResolver";
@@ -10,6 +11,7 @@ import PopOceanAudio from "./theme3/PopOceanAudio";
 import "./theme3/popart-global.css";
 
 export default function ThemeBackground() {
+  const pathname = usePathname() || "";
   const { content } = usePortfolioContent();
   const themeMode = getActiveThemeMode(content?.themeConfig);
 
@@ -17,6 +19,11 @@ export default function ThemeBackground() {
     if (typeof document === "undefined") return;
     document.documentElement.dataset.themeMode = themeMode;
   }, [themeMode]);
+
+  // Keep Admin completely static and fast — skip ocean/canvas background behind it
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
 
   if (themeMode === "popart") {
     return (
