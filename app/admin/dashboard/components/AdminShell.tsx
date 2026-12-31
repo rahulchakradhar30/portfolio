@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   Award,
-  BarChart3,
   Briefcase,
   ExternalLink,
   FileText,
@@ -40,7 +39,6 @@ export interface AdminTabDefinition {
 }
 
 export const ADMIN_TABS: AdminTabDefinition[] = [
-  { id: "overview", label: "Dashboard", shortLabel: "Home", group: "Overview", icon: BarChart3 },
   { id: "builder", label: "Page Builder", shortLabel: "Builder", group: "Overview", icon: LayoutTemplate },
 
   { id: "content", label: "Site Content", shortLabel: "Content", group: "Content", icon: FileText },
@@ -234,7 +232,7 @@ export default function AdminShell({
   };
 
   const quickBottomTabs = [
-    ADMIN_TABS.find((t) => t.id === "overview")!,
+    ADMIN_TABS.find((t) => t.id === "content")!,
     ADMIN_TABS.find((t) => t.id === "messages")!,
     ADMIN_TABS.find((t) => t.id === "hireRequests")!,
     ADMIN_TABS.find((t) => t.id === "projects")!,
@@ -271,7 +269,7 @@ export default function AdminShell({
           {desktopMode === "expanded" ? (
             <button
               type="button"
-              onClick={() => handleNavClick("overview")}
+              onClick={() => handleNavClick("content")}
               className="flex items-baseline gap-1.5 text-left"
             >
               <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">

@@ -9,7 +9,6 @@ import SessionGuard from "./components/SessionGuard";
 import AdminShell, { ADMIN_TABS } from "./components/AdminShell";
 import ThemesTab from "./components/ThemesTab";
 import GlassmorphismTab from "./components/GlassmorphismTab";
-import OverviewTab from "./components/OverviewTab";
 import ContentTab from "./components/ContentTab";
 import HomepageBuilderTab from "./components/HomepageBuilderTab";
 import ProjectsTab from "./components/ProjectsTab";
@@ -33,7 +32,7 @@ function AdminDashboardInner() {
   const initialParam = searchParams.get("tab") || "";
 
   const [activeTab, setActiveTab] = useState(
-    VALID_TAB_IDS.has(initialParam) ? initialParam : "overview"
+    VALID_TAB_IDS.has(initialParam) ? initialParam : "content"
   );
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -103,7 +102,6 @@ function AdminDashboardInner() {
         adminUser={adminUser}
         onLogout={handleLogout}
       >
-        {activeTab === "overview" && <OverviewTab />}
         {activeTab === "builder" && <HomepageBuilderTab />}
         {activeTab === "content" && <ContentTab />}
         {activeTab === "experience" && <ExperienceTab />}
