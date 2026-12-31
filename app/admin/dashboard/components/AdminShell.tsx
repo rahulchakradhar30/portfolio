@@ -8,77 +8,76 @@ import {
   Award,
   BarChart3,
   Briefcase,
-  ChevronRight,
-  Edit2,
   ExternalLink,
+  FileText,
   Film,
+  FolderKanban,
   Globe,
+  Inbox,
   Layers,
-  LayoutGrid,
+  LayoutTemplate,
   LogOut,
-  Mail,
   Menu,
   Palette,
-  PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Search,
-  Settings as SettingsIcon,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Users,
   X,
 } from "lucide-react";
 import type { AdminUser } from "@/app/lib/types";
 
-function formatBadgeCount(count: number): string {
-  return count > 9 ? "9+" : String(count);
-}
-
 export interface AdminTabDefinition {
   id: string;
   label: string;
   shortLabel?: string;
-  group: "Core" | "Portfolio" | "Communication" | "Appearance" | "System";
+  group: "Overview" | "Content" | "Inbox" | "Appearance" | "System";
   icon: React.ComponentType<{ className?: string }>;
 }
 
 export const ADMIN_TABS: AdminTabDefinition[] = [
-  // Core
-  { id: "overview", label: "Overview", shortLabel: "Home", group: "Core", icon: BarChart3 },
-  { id: "builder", label: "Homepage Builder", shortLabel: "Builder", group: "Core", icon: LayoutGrid },
-  { id: "content", label: "Content Copy", shortLabel: "Copy", group: "Core", icon: Edit2 },
-  // Portfolio
-  { id: "projects", label: "Projects", shortLabel: "Projects", group: "Portfolio", icon: Plus },
-  { id: "experience", label: "Experience", shortLabel: "Exp", group: "Portfolio", icon: Briefcase },
-  { id: "skills", label: "Skills Grid", shortLabel: "Skills", group: "Portfolio", icon: Layers },
-  { id: "certifications", label: "Certifications", shortLabel: "Certs", group: "Portfolio", icon: Award },
-  // Communication
-  { id: "messages", label: "Contact Messages", shortLabel: "Inbox", group: "Communication", icon: Mail },
-  { id: "hireRequests", label: "Hire Requests", shortLabel: "Hire", group: "Communication", icon: Briefcase },
-  // Appearance
-  { id: "themes", label: "Color Themes", shortLabel: "Themes", group: "Appearance", icon: Palette },
-  { id: "glassmorphism", label: "Glass Design", shortLabel: "Glass", group: "Appearance", icon: Layers },
-  { id: "animations", label: "Animation Prefs", shortLabel: "Motion", group: "Appearance", icon: Sparkles },
-  { id: "intro", label: "Cinematic Intro", shortLabel: "Intro", group: "Appearance", icon: Film },
-  { id: "proofMode", label: "Proof Mode", shortLabel: "Proof", group: "Appearance", icon: Sparkles },
-  // System
-  { id: "seo", label: "SEO Settings", shortLabel: "SEO", group: "System", icon: Globe },
-  { id: "users", label: "Admin Users", shortLabel: "Users", group: "System", icon: Users },
+  { id: "overview", label: "Dashboard", shortLabel: "Home", group: "Overview", icon: BarChart3 },
+  { id: "builder", label: "Page Builder", shortLabel: "Builder", group: "Overview", icon: LayoutTemplate },
+
+  { id: "content", label: "Site Content", shortLabel: "Content", group: "Content", icon: FileText },
+  { id: "projects", label: "Projects", shortLabel: "Projects", group: "Content", icon: FolderKanban },
+  { id: "experience", label: "Experience", shortLabel: "Exp", group: "Content", icon: Briefcase },
+  { id: "skills", label: "Skills", shortLabel: "Skills", group: "Content", icon: Layers },
+  { id: "certifications", label: "Certifications", shortLabel: "Certs", group: "Content", icon: Award },
+
+  { id: "messages", label: "Messages", shortLabel: "Messages", group: "Inbox", icon: Inbox },
+  { id: "hireRequests", label: "Hire Requests", shortLabel: "Hire", group: "Inbox", icon: Briefcase },
+
+  { id: "themes", label: "Themes", shortLabel: "Themes", group: "Appearance", icon: Palette },
+  { id: "glassmorphism", label: "Surface & Glass", shortLabel: "Glass", group: "Appearance", icon: SlidersHorizontal },
+  { id: "animations", label: "Motion", shortLabel: "Motion", group: "Appearance", icon: Sparkles },
+  { id: "intro", label: "Intro Sequence", shortLabel: "Intro", group: "Appearance", icon: Film },
+  { id: "proofMode", label: "Proof Mode", shortLabel: "Proof", group: "Appearance", icon: ShieldCheck },
+
+  { id: "seo", label: "SEO", shortLabel: "SEO", group: "System", icon: Globe },
+  { id: "users", label: "Access & Users", shortLabel: "Users", group: "System", icon: Users },
   { id: "activity", label: "Audit Logs", shortLabel: "Logs", group: "System", icon: Activity },
-  { id: "settings", label: "System & Media", shortLabel: "Settings", group: "System", icon: SettingsIcon },
+  { id: "settings", label: "Settings", shortLabel: "Settings", group: "System", icon: Settings },
 ];
 
 const GROUP_ORDER: AdminTabDefinition["group"][] = [
-  "Core",
-  "Portfolio",
-  "Communication",
+  "Overview",
+  "Content",
+  "Inbox",
   "Appearance",
   "System",
 ];
 
 type DesktopSidebarMode = "expanded" | "collapsed" | "hidden";
 const SIDEBAR_STORAGE_KEY = "admin_sidebar_mode_v1";
+
+function formatBadgeCount(count: number): string {
+  return count > 9 ? "9+" : String(count);
+}
 
 interface AdminShellProps {
   activeTab: string;
@@ -103,7 +102,26 @@ export default function AdminShell({
     hireRequests: 0,
   });
 
-  // Live unread notification count fetcher for Contact Messages & Hire Requests
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "expanded" || saved === "collapsed" || saved === "hidden") {
+        setDesktopMode(saved);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const updateDesktopMode = (mode: DesktopSidebarMode) => {
+    setDesktopMode(mode);
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, mode);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     let active = true;
     const fetchCounts = async () => {
@@ -118,70 +136,33 @@ export default function AdminShell({
         ]);
         if (!active) return;
 
-        const msgUnread = Array.isArray(msgRes?.messages)
-          ? msgRes.messages.filter((m: { read?: boolean }) => !m.read).length
-          : 0;
-        const hireUnread = Array.isArray(hireRes?.hireRequests)
-          ? hireRes.hireRequests.filter((h: { read?: boolean }) => !h.read).length
-          : 0;
-
-        setUnreadCounts({ messages: msgUnread, hireRequests: hireUnread });
+        setUnreadCounts({
+          messages: Array.isArray(msgRes?.messages)
+            ? msgRes.messages.filter((m: { read?: boolean }) => !m.read).length
+            : 0,
+          hireRequests: Array.isArray(hireRes?.hireRequests)
+            ? hireRes.hireRequests.filter((h: { read?: boolean }) => !h.read).length
+            : 0,
+        });
       } catch {
-        // ignore transient fetch errors
+        // ignore
       }
     };
 
     fetchCounts();
     const interval = window.setInterval(fetchCounts, 45_000);
     const onRefresh = () => fetchCounts();
-    const onFocus = () => fetchCounts();
-
     window.addEventListener("admin-unread-updated", onRefresh);
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", onRefresh);
 
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener("admin-unread-updated", onRefresh);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onRefresh);
     };
   }, [activeTab]);
 
-  const getTabBadge = (tabId: string): number => {
-    if (tabId === "messages") return unreadCounts.messages;
-    if (tabId === "hireRequests") return unreadCounts.hireRequests;
-    return 0;
-  };
-
-  // Restore saved desktop sidebar mode
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-      if (saved === "expanded" || saved === "collapsed" || saved === "hidden") {
-        setDesktopMode(saved);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
-  const updateDesktopMode = (mode: DesktopSidebarMode) => {
-    setDesktopMode(mode);
-    try {
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, mode);
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  // Cycle: expanded -> collapsed -> hidden -> expanded
-  const cycleDesktopSidebar = () => {
-    if (desktopMode === "expanded") updateDesktopMode("collapsed");
-    else if (desktopMode === "collapsed") updateDesktopMode("hidden");
-    else updateDesktopMode("expanded");
-  };
-
-  // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (!mobileOpen) return;
     const prev = document.body.style.overflow;
@@ -191,7 +172,6 @@ export default function AdminShell({
     };
   }, [mobileOpen]);
 
-  // Close mobile drawer on Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && mobileOpen) setMobileOpen(false);
@@ -219,6 +199,12 @@ export default function AdminShell({
     })).filter((g) => g.items.length > 0);
   }, [navQuery]);
 
+  const getTabBadge = (tabId: string): number => {
+    if (tabId === "messages") return unreadCounts.messages;
+    if (tabId === "hireRequests") return unreadCounts.hireRequests;
+    return 0;
+  };
+
   const quickBottomTabs = [
     ADMIN_TABS.find((t) => t.id === "overview")!,
     ADMIN_TABS.find((t) => t.id === "messages")!,
@@ -231,69 +217,83 @@ export default function AdminShell({
     setMobileOpen(false);
   };
 
+  const userInitial = (adminUser?.name || adminUser?.email || "A").slice(0, 1).toUpperCase();
+  const userEmail = adminUser?.email || "";
+  const userDisplay = adminUser?.name && adminUser.name !== "Admin" ? adminUser.name : userEmail.split("@")[0] || "Admin";
+
   return (
-    <div className="flex min-h-[100dvh] w-full text-[var(--foreground)]">
-      {/* Desktop Sidebar (Flex child — zero overlap bug!) */}
+    <div className="flex min-h-[100dvh] w-full bg-[#FAFAFA] text-[#111111]">
+      {/* Desktop Sidebar — Clean Hairline Vercel/Linear Rail */}
       <aside
         aria-label="Admin Navigation"
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-[100dvh] border-r-2 border-[var(--foreground)] bg-[var(--surface)] transition-[width,opacity,border] duration-200 overflow-hidden ${
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-[100dvh] border-r border-black/[0.08] bg-white transition-[width,opacity] duration-200 overflow-hidden ${
           desktopMode === "expanded"
-            ? "lg:w-[272px] opacity-100"
+            ? "lg:w-[244px] opacity-100"
             : desktopMode === "collapsed"
-            ? "lg:w-[76px] opacity-100"
+            ? "lg:w-[64px] opacity-100"
             : "lg:w-0 opacity-0 border-r-0 pointer-events-none"
         }`}
       >
-        {/* Sidebar Header */}
+        {/* Minimal Typographic Wordmark */}
         <div
-          className={`flex items-center border-b-2 border-[var(--foreground)] p-3.5 ${
-            desktopMode === "collapsed" ? "justify-center" : "justify-between"
+          className={`flex h-14 shrink-0 items-center border-b border-black/[0.07] ${
+            desktopMode === "collapsed" ? "justify-center px-2" : "justify-between px-4"
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--foreground)] bg-[var(--accent)] text-sm font-black text-white shadow-[3px_3px_0_0_rgba(16,16,16,0.16)]">
-              RC
-            </div>
-            {desktopMode === "expanded" && (
-              <div className="min-w-0">
-                <p className="truncate text-sm font-black tracking-tight">Admin CMS</p>
-                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-[var(--foreground)]/55">
-                  Control Portal
-                </p>
-              </div>
-            )}
-          </div>
+          {desktopMode === "expanded" ? (
+            <button
+              type="button"
+              onClick={() => handleNavClick("overview")}
+              className="flex items-baseline gap-1.5 text-left"
+            >
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">
+                rahul
+              </span>
+              <span className="text-[12px] font-medium text-black/35">/</span>
+              <span className="text-[12px] font-medium text-black/55">studio</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => updateDesktopMode("expanded")}
+              title="Expand sidebar"
+              className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111] hover:opacity-70 transition"
+            >
+              r.
+            </button>
+          )}
+
           {desktopMode === "expanded" && (
             <button
               type="button"
               onClick={() => updateDesktopMode("collapsed")}
-              title="Collapse sidebar to icon rail"
+              title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="rounded-lg border border-[var(--foreground)]/15 p-1.5 text-[var(--foreground)]/70 hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)] transition"
+              className="rounded-md p-1 text-black/40 hover:bg-black/[0.05] hover:text-black/80 transition"
             >
-              <PanelLeftClose className="h-4 w-4" />
+              <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} />
             </button>
           )}
         </div>
 
-        {/* Search box (expanded mode only) */}
+        {/* Quiet Search */}
         {desktopMode === "expanded" && (
-          <div className="px-3 pt-3">
+          <div className="px-3 pt-3 pb-1">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--foreground)]/45" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-black/35" strokeWidth={1.75} />
               <input
                 type="text"
                 value={navQuery}
                 onChange={(e) => setNavQuery(e.target.value)}
-                placeholder="Find page..."
-                className="w-full rounded-xl border border-[var(--foreground)]/15 bg-[var(--surface-soft)] py-1.5 pl-8 pr-7 text-xs font-medium text-[var(--foreground)] placeholder:text-[var(--foreground)]/45 focus:border-[var(--accent)] focus:outline-none"
+                placeholder="Jump to..."
+                className="w-full rounded-md border border-black/[0.09] bg-[#FAFAFA] py-1.5 pl-8 pr-7 text-[12px] text-[#111111] placeholder:text-black/35 focus:border-black/25 focus:bg-white focus:outline-none transition"
               />
               {navQuery && (
                 <button
                   type="button"
                   onClick={() => setNavQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--foreground)]/50 hover:text-[var(--foreground)]"
+                  aria-label="Clear filter"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-black/35 hover:text-black/70"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -302,12 +302,12 @@ export default function AdminShell({
           </div>
         )}
 
-        {/* Nav Items */}
-        <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3">
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-5">
           {filteredGroups.map(({ group, items }) => (
-            <div key={group} className="space-y-1">
+            <div key={group} className="space-y-0.5">
               {desktopMode === "expanded" && (
-                <p className="px-2.5 pb-1 text-[10px] font-black uppercase tracking-[0.14em] text-[var(--foreground)]/45">
+                <p className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-[0.06em] text-black/38">
                   {group}
                 </p>
               )}
@@ -320,29 +320,41 @@ export default function AdminShell({
                     key={tab.id}
                     type="button"
                     onClick={() => handleNavClick(tab.id)}
-                    title={desktopMode === "collapsed" ? `${tab.label}${badgeCount > 0 ? ` (${formatBadgeCount(badgeCount)} new)` : ""}` : undefined}
-                    className={`relative w-full flex items-center rounded-xl border-2 text-sm font-semibold transition-all duration-150 ${
+                    title={
                       desktopMode === "collapsed"
-                        ? "justify-center px-2 py-2.5"
-                        : "gap-2.5 px-3 py-2.5"
+                        ? `${tab.label}${badgeCount > 0 ? ` (${formatBadgeCount(badgeCount)})` : ""}`
+                        : undefined
+                    }
+                    className={`group relative flex w-full items-center rounded-md text-[13px] transition-colors ${
+                      desktopMode === "collapsed"
+                        ? "justify-center h-9 px-0"
+                        : "gap-2.5 px-2.5 py-1.5"
                     } ${
                       isActive
-                        ? "border-[var(--foreground)] bg-[var(--accent)] text-white shadow-[3px_3px_0_0_rgba(16,16,16,0.16)]"
-                        : "border-transparent bg-transparent text-[var(--foreground)]/72 hover:border-[var(--foreground)]/10 hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
+                        ? "bg-black/[0.06] font-medium text-[#111111]"
+                        : "font-normal text-black/62 hover:bg-black/[0.035] hover:text-[#111111]"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    {isActive && desktopMode === "expanded" && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[#111111]"
+                      />
+                    )}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? "text-[#111111]" : "text-black/45 group-hover:text-black/75"
+                      }`}
+                    />
                     {desktopMode === "expanded" && (
                       <>
                         <span className="flex-1 truncate text-left">{tab.label}</span>
                         {badgeCount > 0 && (
                           <span
-                            className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums ${
-                              isActive
-                                ? "bg-white text-[#101010]"
-                                : tab.id === "hireRequests"
-                                ? "bg-[#2457FF] text-white"
-                                : "bg-red-500 text-white"
+                            className={`shrink-0 rounded-full px-1.5 py-[1px] text-[10px] font-semibold leading-4 tabular-nums ${
+                              tab.id === "hireRequests"
+                                ? "bg-[#2457FF]/12 text-[#2457FF]"
+                                : "bg-rose-500/12 text-rose-600"
                             }`}
                           >
                             {formatBadgeCount(badgeCount)}
@@ -352,8 +364,8 @@ export default function AdminShell({
                     )}
                     {desktopMode === "collapsed" && badgeCount > 0 && (
                       <span
-                        className={`absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-black leading-none text-white tabular-nums ${
-                          tab.id === "hireRequests" ? "bg-[#2457FF]" : "bg-red-500"
+                        className={`absolute top-0.5 right-1.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-1 text-[8px] font-bold leading-none text-white tabular-nums ${
+                          tab.id === "hireRequests" ? "bg-[#2457FF]" : "bg-rose-500"
                         }`}
                       >
                         {formatBadgeCount(badgeCount)}
@@ -366,34 +378,53 @@ export default function AdminShell({
           ))}
         </nav>
 
-        {/* Sidebar Footer */}
-        <div className="border-t-2 border-[var(--foreground)]/15 p-3 space-y-2">
-          {desktopMode === "collapsed" && (
-            <button
-              type="button"
-              onClick={() => updateDesktopMode("expanded")}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-              className="flex w-full items-center justify-center rounded-xl border border-[var(--foreground)]/15 py-2 text-[var(--foreground)]/70 hover:bg-[var(--surface-soft)]"
-            >
-              <PanelLeftOpen className="h-4 w-4" />
-            </button>
+        {/* Compact Account Footer with Inline Sign Out */}
+        <div className="shrink-0 border-t border-black/[0.07] p-2.5">
+          {desktopMode === "expanded" ? (
+            <div className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-black/[0.03] transition">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[11px] font-semibold text-white">
+                {userInitial}
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[12px] font-medium text-[#111111]">{userDisplay}</p>
+                <p className="truncate text-[10.5px] text-black/45">{userEmail}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="shrink-0 rounded-md p-1.5 text-black/40 hover:bg-rose-50 hover:text-rose-600 transition"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => updateDesktopMode("expanded")}
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-black/45 hover:bg-black/[0.05] hover:text-black"
+              >
+                <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-black/45 hover:bg-rose-50 hover:text-rose-600"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
           )}
-          <button
-            type="button"
-            onClick={onLogout}
-            title="Logout"
-            className={`flex w-full items-center gap-2 rounded-xl border-2 border-[var(--foreground)] bg-[var(--surface-soft)] py-2 text-xs font-bold text-[var(--foreground)] transition hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 ${
-              desktopMode === "collapsed" ? "justify-center px-2" : "justify-center px-3"
-            }`}
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {desktopMode === "expanded" && <span>Logout</span>}
-          </button>
         </div>
       </aside>
 
-      {/* Mobile / Tablet Slide-Over Drawer */}
+      {/* Mobile Slide-Over Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>
@@ -402,68 +433,63 @@ export default function AdminShell({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.16 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] lg:hidden"
+              className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] lg:hidden"
             />
             <motion.aside
               key="admin-drawer"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               aria-label="Mobile Admin Navigation"
-              className="fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(86vw,304px)] flex-col border-r-2 border-[var(--foreground)] bg-[var(--surface)] text-[var(--foreground)] shadow-[8px_0_24px_rgba(0,0,0,0.2)] lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(82vw,288px)] flex-col border-r border-black/[0.08] bg-white shadow-2xl lg:hidden"
             >
-              <div className="flex items-center justify-between border-b-2 border-[var(--foreground)] px-4 py-3.5">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--foreground)] bg-[var(--accent)] text-sm font-black text-white shadow-[3px_3px_0_0_rgba(16,16,16,0.16)]">
-                    RC
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-black tracking-tight">Admin CMS</p>
-                    <p className="truncate text-[10px] font-semibold text-[var(--foreground)]/55">
-                      {adminUser?.email || "Administrator"}
-                    </p>
-                  </div>
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-black/[0.07] px-4">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#111111]">
+                    rahul
+                  </span>
+                  <span className="text-[12px] text-black/35">/</span>
+                  <span className="text-[12px] font-medium text-black/55">studio</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="rounded-xl border-2 border-[var(--foreground)] bg-[var(--surface-soft)] p-1.5 text-[var(--foreground)]"
+                  aria-label="Close navigation"
+                  className="rounded-md p-1.5 text-black/50 hover:bg-black/[0.05] hover:text-black"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4.5 w-4.5" strokeWidth={1.75} />
                 </button>
               </div>
 
-              {/* Mobile Search */}
-              <div className="px-3 pt-3">
+              <div className="px-3 pt-3 pb-1">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--foreground)]/45" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-black/35" />
                   <input
                     type="text"
                     value={navQuery}
                     onChange={(e) => setNavQuery(e.target.value)}
-                    placeholder="Search admin pages..."
-                    className="w-full rounded-xl border border-[var(--foreground)]/15 bg-[var(--surface-soft)] py-2 pl-9 pr-8 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+                    placeholder="Jump to..."
+                    className="w-full rounded-md border border-black/[0.09] bg-[#FAFAFA] py-2 pl-8 pr-8 text-[13px] text-[#111111] placeholder:text-black/35 focus:border-black/25 focus:bg-white focus:outline-none"
                   />
                   {navQuery && (
                     <button
                       type="button"
                       onClick={() => setNavQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground)]/50"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/40"
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
               </div>
 
-              <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
+              <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
                 {filteredGroups.map(({ group, items }) => (
-                  <div key={group} className="space-y-1">
-                    <p className="px-2.5 pb-1 text-[10px] font-black uppercase tracking-[0.14em] text-[var(--foreground)]/45">
+                  <div key={group} className="space-y-0.5">
+                    <p className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-[0.06em] text-black/38">
                       {group}
                     </p>
                     {items.map((tab) => {
@@ -475,32 +501,27 @@ export default function AdminShell({
                           key={tab.id}
                           type="button"
                           onClick={() => handleNavClick(tab.id)}
-                          className={`flex w-full items-center justify-between rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition ${
+                          className={`relative flex w-full items-center justify-between rounded-md px-2.5 py-2 text-[13.5px] transition ${
                             isActive
-                              ? "border-[var(--foreground)] bg-[var(--accent)] text-white shadow-[3px_3px_0_0_rgba(16,16,16,0.16)]"
-                              : "border-transparent bg-transparent text-[var(--foreground)]/80 hover:bg-[var(--surface-soft)]"
+                              ? "bg-black/[0.06] font-medium text-[#111111]"
+                              : "font-normal text-black/68 hover:bg-black/[0.035]"
                           }`}
                         >
-                          <span className="flex items-center gap-3 min-w-0">
-                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Icon className="h-4 w-4 shrink-0" />
                             <span className="truncate">{tab.label}</span>
                           </span>
-                          <span className="flex items-center gap-1.5 shrink-0">
-                            {badgeCount > 0 && (
-                              <span
-                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums ${
-                                  isActive
-                                    ? "bg-white text-[#101010]"
-                                    : tab.id === "hireRequests"
-                                    ? "bg-[#2457FF] text-white"
-                                    : "bg-red-500 text-white"
-                                }`}
-                              >
-                                {formatBadgeCount(badgeCount)}
-                              </span>
-                            )}
-                            {isActive && <ChevronRight className="h-4 w-4 shrink-0" />}
-                          </span>
+                          {badgeCount > 0 && (
+                            <span
+                              className={`shrink-0 rounded-full px-1.5 py-[1px] text-[10px] font-semibold leading-4 tabular-nums ${
+                                tab.id === "hireRequests"
+                                  ? "bg-[#2457FF]/12 text-[#2457FF]"
+                                  : "bg-rose-500/12 text-rose-600"
+                              }`}
+                            >
+                              {formatBadgeCount(badgeCount)}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -508,24 +529,35 @@ export default function AdminShell({
                 ))}
               </nav>
 
-              <div className="border-t-2 border-[var(--foreground)]/15 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2">
-                <Link
-                  href="/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--foreground)]/20 bg-[var(--surface)] px-3 py-2.5 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--surface-soft)]"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  View Live Site
-                </Link>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[var(--foreground)] bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Logout
-                </button>
+              <div className="shrink-0 border-t border-black/[0.07] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2">
+                <div className="flex items-center gap-2.5 px-1">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[11px] font-semibold text-white">
+                    {userInitial}
+                  </div>
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <p className="truncate text-[12.5px] font-medium text-[#111111]">{userDisplay}</p>
+                    <p className="truncate text-[10.5px] text-black/45">{userEmail}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <Link
+                    href="/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-black/[0.1] bg-[#FAFAFA] py-2 text-[12px] font-medium text-[#111111] hover:bg-black/[0.04]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Live site
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-black/[0.1] bg-[#FAFAFA] py-2 text-[12px] font-medium text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign out
+                  </button>
+                </div>
               </div>
             </motion.aside>
           </>
@@ -534,83 +566,74 @@ export default function AdminShell({
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b-2 border-[var(--foreground)] bg-[var(--surface)]/95 px-3 py-2.5 backdrop-blur md:px-5 md:py-3">
+        {/* Flat Hairline Top Header */}
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-black/[0.08] bg-white/90 px-3.5 backdrop-blur-md md:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            {/* Mobile Drawer Trigger */}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
-              className="rounded-xl border-2 border-[var(--foreground)] bg-[var(--surface-soft)] p-2 shadow-[2px_2px_0_0_rgba(16,16,16,0.12)] lg:hidden"
+              aria-label="Open menu"
+              className="rounded-md p-1.5 text-black/70 hover:bg-black/[0.05] lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-5 w-5" strokeWidth={1.75} />
             </button>
 
-            {/* Desktop Sidebar Mode Toggle */}
-            <button
-              type="button"
-              onClick={cycleDesktopSidebar}
-              title={`Sidebar: ${desktopMode} (click to cycle Expanded / Rail / Hidden)`}
-              aria-label="Toggle sidebar mode"
-              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--foreground)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0_0_rgba(16,16,16,0.12)] hover:bg-[var(--surface)] transition"
-            >
-              {desktopMode === "hidden" ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : desktopMode === "collapsed" ? (
-                <PanelLeft className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
-              <span className="capitalize text-[11px]">{desktopMode}</span>
-            </button>
+            {desktopMode === "hidden" && (
+              <button
+                type="button"
+                onClick={() => updateDesktopMode("expanded")}
+                title="Show sidebar"
+                aria-label="Show sidebar"
+                className="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-black/55 hover:bg-black/[0.05] hover:text-black transition"
+              >
+                <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            )}
 
-            {/* Breadcrumb / Page Title */}
-            <div className="min-w-0">
-              <p className="hidden sm:block text-[10px] font-black uppercase tracking-[0.14em] text-[var(--foreground)]/50 leading-none">
+            <div className="flex items-center gap-1.5 min-w-0 text-[13px]">
+              <span className="hidden sm:inline font-normal text-black/42">
                 {currentTab.group}
-              </p>
-              <h1 className="truncate text-sm font-black tracking-tight text-[var(--foreground)] sm:text-base">
+              </span>
+              <span className="hidden sm:inline text-black/25">/</span>
+              <h1 className="truncate font-semibold tracking-[-0.01em] text-[#111111]">
                 {currentTab.label}
               </h1>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--foreground)]/20 bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--accent)] transition"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] bg-white px-2.5 py-1.5 text-[12px] font-medium text-black/70 hover:border-black/25 hover:text-[#111111] transition"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              View Site
+              <span>Live site</span>
+              <ExternalLink className="h-3 w-3 text-black/45" />
             </Link>
 
-            <div className="hidden md:block text-right text-xs leading-tight max-w-[180px]">
-              <p className="text-[10px] font-semibold text-[var(--foreground)]/50">Logged in as</p>
-              <p className="truncate font-bold text-[var(--foreground)]">{adminUser?.email}</p>
-            </div>
-
-            <div
-              title={adminUser?.email || "Admin"}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[var(--foreground)] bg-[var(--accent)] text-xs font-black text-white shadow-[2px_2px_0_0_rgba(16,16,16,0.14)]"
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="hidden sm:inline-flex lg:hidden items-center justify-center rounded-md p-1.5 text-black/55 hover:bg-rose-50 hover:text-rose-600 transition"
             >
-              {(adminUser?.name || adminUser?.email || "A").slice(0, 1).toUpperCase()}
-            </div>
+              <LogOut className="h-4 w-4" strokeWidth={1.75} />
+            </button>
           </div>
         </header>
 
-        {/* Scrollable Content Area (extra bottom padding on mobile for quick bar) */}
-        <main className="flex-1 min-w-0 overflow-x-hidden p-3 pb-24 md:p-5 md:pb-8 lg:p-6">
-          {children}
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 min-w-0 overflow-x-hidden px-3.5 py-4 pb-20 sm:px-6 sm:py-6 md:pb-8">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
 
-      {/* Mobile Bottom Quick Navigation Bar (< md) */}
+      {/* Ultra-Clean Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile Quick Navigation"
-        className="fixed bottom-0 inset-x-0 z-30 flex items-stretch justify-around border-t-2 border-[var(--foreground)] bg-[var(--surface)]/95 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 flex items-stretch justify-around border-t border-black/[0.08] bg-white/95 px-1 pt-1 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
       >
         {quickBottomTabs.map((tab) => {
           const Icon = tab.icon;
@@ -621,18 +644,16 @@ export default function AdminShell({
               key={tab.id}
               type="button"
               onClick={() => handleNavClick(tab.id)}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-bold transition ${
-                isActive
-                  ? "bg-[var(--accent)] text-white"
-                  : "text-[var(--foreground)]/70 active:bg-[var(--surface-soft)]"
+              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] transition ${
+                isActive ? "font-semibold text-[#111111]" : "font-medium text-black/48"
               }`}
             >
               <span className="relative inline-flex">
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className="h-[18px] w-[18px]" />
                 {badgeCount > 0 && (
                   <span
-                    className={`absolute -top-1.5 -right-2.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-1 text-[8px] font-black leading-none text-white tabular-nums ${
-                      tab.id === "hireRequests" ? "bg-[#2457FF]" : "bg-red-500"
+                    className={`absolute -top-1 -right-2 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-1 text-[8px] font-bold leading-none text-white tabular-nums ${
+                      tab.id === "hireRequests" ? "bg-[#2457FF]" : "bg-rose-500"
                     }`}
                   >
                     {formatBadgeCount(badgeCount)}
@@ -646,9 +667,9 @@ export default function AdminShell({
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          className="flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-bold text-[var(--foreground)]/70 active:bg-[var(--surface-soft)]"
+          className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium text-black/48"
         >
-          <Menu className="h-4 w-4 shrink-0" />
+          <Menu className="h-[18px] w-[18px]" strokeWidth={1.75} />
           <span>More</span>
         </button>
       </nav>
