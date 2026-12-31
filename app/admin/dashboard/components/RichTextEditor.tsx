@@ -120,8 +120,8 @@ export default function RichTextEditor({
       </div>
 
       <div className="border-2 border-[#101010] bg-[#FFFFFF] shadow-[4px_4px_0px_#2457FF]">
-        {/* Word-style Formatting Toolbar */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b-2 border-[#101010] bg-[#F3F3F3] p-2">
+        {/* Word-style Formatting Toolbar (horizontally scrollable on mobile) */}
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto border-b-2 border-[#101010] bg-[#F3F3F3] p-2">
           {/* Font Family */}
           <select
             aria-label="Font family"

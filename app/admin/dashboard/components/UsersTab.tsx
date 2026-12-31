@@ -42,8 +42,8 @@ export default function UsersTab() {
       {loading ? (
         <div className="text-center text-[var(--foreground)]/60">Loading...</div>
       ) : (
-        <div className="paper-card overflow-hidden p-0 shadow-none">
-          <table className="w-full border-collapse">
+        <div className="paper-card overflow-x-auto p-0 shadow-none">
+          <table className="w-full min-w-[540px] border-collapse">
             <thead className="bg-[var(--surface-soft)] border-b-2 border-[var(--foreground)]">
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-[0.16em] text-[var(--foreground)]/70">Email</th>

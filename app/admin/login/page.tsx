@@ -143,7 +143,7 @@ function OtpInput({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: i * 0.06, duration: 0.3 }}
-          className="h-13 w-11 sm:h-14 sm:w-12 rounded-xl border-2 bg-white text-center text-xl sm:text-2xl font-bold text-[#2f241b] transition-all duration-200 focus:outline-none disabled:opacity-50"
+          className="h-12 w-10 sm:h-14 sm:w-12 rounded-xl border-2 bg-white text-center text-lg sm:text-2xl font-bold text-[#2f241b] transition-all duration-200 focus:outline-none disabled:opacity-50"
           style={{
             borderColor: value[i]
               ? 'rgba(141,107,78,0.5)'

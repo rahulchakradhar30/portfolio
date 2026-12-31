@@ -189,7 +189,7 @@ export default function ComposeMailModal({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#101010]/65 p-3 sm:p-5 backdrop-blur-[2px] overflow-y-auto"
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-[#101010]/65 p-0 sm:p-5 backdrop-blur-[2px] overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -198,7 +198,7 @@ export default function ComposeMailModal({
       <form
         onSubmit={handleSend}
         onClick={(e) => e.stopPropagation()}
-        className="my-4 w-full max-w-3xl border-2 border-[#101010] bg-[#FFFFFF] shadow-[8px_8px_0px_#2457FF] overflow-hidden"
+        className="w-full sm:my-4 max-w-3xl max-h-[94dvh] overflow-y-auto border-2 border-[#101010] bg-[#FFFFFF] shadow-[0_-6px_24px_rgba(0,0,0,0.2)] sm:shadow-[8px_8px_0px_#2457FF]"
       >
         {/* Header Bar */}
         <div className="flex items-center justify-between border-b-2 border-[#101010] bg-[#101010] px-5 py-3 text-[#FFFFFF]">

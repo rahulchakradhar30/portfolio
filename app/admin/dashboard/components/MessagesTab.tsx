@@ -1002,8 +1002,8 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
 
       {/* CONTACT REQUEST DETAIL & REPLY MODAL */}
       {selectedContact && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs overflow-y-auto" onClick={() => setSelectedContact(null)}>
-          <div className="my-8 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl text-slate-800" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-xs overflow-y-auto" onClick={() => setSelectedContact(null)}>
+          <div className="sm:my-8 max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-4 sm:p-6 shadow-2xl text-slate-800" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1119,8 +1119,8 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                           key={r.id}
                           className={`rounded-lg border p-3 shadow-xs ${
                             isInbound
-                              ? 'border-blue-300 bg-blue-50/80 mr-6'
-                              : 'border-emerald-200 bg-white ml-6'
+                              ? 'border-blue-300 bg-blue-50/80 sm:mr-6'
+                              : 'border-emerald-200 bg-white sm:ml-6'
                           }`}
                         >
                           <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
@@ -1321,8 +1321,8 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
 
       {/* HIRE REQUEST DETAIL & REPLY MODAL */}
       {selectedHire && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs overflow-y-auto" onClick={() => setSelectedHire(null)}>
-          <div className="my-8 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl text-slate-800" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-xs overflow-y-auto" onClick={() => setSelectedHire(null)}>
+          <div className="sm:my-8 max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-4 sm:p-6 shadow-2xl text-slate-800" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1458,8 +1458,8 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                           key={r.id}
                           className={`rounded-lg border p-3 shadow-xs ${
                             isInbound
-                              ? 'border-blue-300 bg-blue-50/80 mr-6'
-                              : 'border-emerald-200 bg-white ml-6'
+                              ? 'border-blue-300 bg-blue-50/80 sm:mr-6'
+                              : 'border-emerald-200 bg-white sm:ml-6'
                           }`}
                         >
                           <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
@@ -1667,11 +1667,11 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
       {/* SENT EMAIL DETAIL & FOLLOW-UP MODAL */}
       {selectedSent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-xs overflow-y-auto"
           onClick={() => setSelectedSent(null)}
         >
           <div
-            className="my-8 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl text-slate-800"
+            className="sm:my-8 max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-4 sm:p-6 shadow-2xl text-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
@@ -1822,8 +1822,8 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
                           key={r.id}
                           className={`rounded-lg border p-3 shadow-xs ${
                             isInbound
-                              ? 'border-blue-300 bg-blue-50/80 mr-6'
-                              : 'border-emerald-200 bg-white ml-6'
+                              ? 'border-blue-300 bg-blue-50/80 sm:mr-6'
+                              : 'border-emerald-200 bg-white sm:ml-6'
                           }`}
                         >
                           <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">

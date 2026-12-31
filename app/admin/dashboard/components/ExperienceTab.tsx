@@ -494,12 +494,12 @@ export default function ExperienceTab() {
       {/* Editor Modal / Drawer */}
       <AnimatePresence>
         {isEditing && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[var(--surface)] text-[var(--foreground)] border border-[var(--border-color,rgba(0,0,0,0.15))] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6"
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.98 }}
+              className="bg-[var(--surface)] text-[var(--foreground)] border border-[var(--border-color,rgba(0,0,0,0.15))] rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-3xl max-h-[94dvh] overflow-y-auto p-4 sm:p-8 space-y-5 sm:space-y-6"
             >
               {/* Modal Title Bar */}
               <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color,rgba(0,0,0,0.1))]">

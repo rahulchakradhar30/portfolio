@@ -181,12 +181,12 @@ export default function ImageCropModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#101010]/70 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#101010]/70 p-2 sm:p-4 backdrop-blur-[2px] overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Crop project image"
     >
-      <div className="w-full max-w-2xl border-2 border-[#101010] bg-[#FFFFFF] shadow-[8px_8px_0px_#2457FF] overflow-hidden">
+      <div className="w-full max-w-2xl max-h-[94dvh] overflow-y-auto border-2 border-[#101010] bg-[#FFFFFF] shadow-[6px_6px_0px_#2457FF] sm:shadow-[8px_8px_0px_#2457FF]">
         {/* Header */}
         <div className="flex items-center justify-between border-b-2 border-[#101010] bg-[#101010] px-4 py-3 text-[#FFFFFF]">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em]">

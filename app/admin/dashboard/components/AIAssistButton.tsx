@@ -153,11 +153,11 @@ export default function AIAssistButton({
 
       {open && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4 backdrop-blur-xs"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border-2 border-[#101010] bg-white text-[#101010] shadow-[8px_8px_0_#101010]"
+            className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border-2 border-[#101010] bg-white text-[#101010] shadow-[0_-6px_24px_rgba(0,0,0,0.2)] sm:shadow-[8px_8px_0_#101010]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}

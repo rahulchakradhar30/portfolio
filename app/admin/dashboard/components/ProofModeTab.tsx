@@ -880,11 +880,11 @@ export default function ProofModeTab() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className={`relative inline-block text-left align-middle paper-card bg-[var(--surface)] shadow-[12px_12px_0_0_rgba(42,36,31,0.3)] pointer-events-auto transition-all duration-300 my-6 ${
+              className={`relative inline-block max-w-full text-left align-middle paper-card bg-[var(--surface)] shadow-[12px_12px_0_0_rgba(42,36,31,0.3)] pointer-events-auto transition-all duration-300 my-6 ${
                 previewDevice === "mobile"
-                  ? "w-[375px]"
+                  ? "w-full max-w-[375px]"
                   : previewDevice === "tablet"
-                  ? "w-[768px]"
+                  ? "w-full max-w-[768px]"
                   : "w-full max-w-5xl"
               }`}
             >

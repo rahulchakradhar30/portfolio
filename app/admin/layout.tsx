@@ -1,6 +1,5 @@
 export const dynamic = "force-dynamic";
 
-import Chatbot from "../components/Chatbot";
 import PaperBackground from "../components/PaperBackground";
 
 export default function AdminLayout({
@@ -12,7 +11,6 @@ export default function AdminLayout({
     <>
       <PaperBackground />
       {children}
-      <Chatbot />
     </>
   );
 }
