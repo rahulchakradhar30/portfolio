@@ -1,144 +1,267 @@
 <div align="center">
 
-# RAHUL CHAKRADHAR — LIVING PORTFOLIO & CMS STUDIO
+<br />
 
-**One Firestore CMS. Three Distinct Theme Architectures. Zero-Bloat Real-Time Craft.**
+# RAHUL CHAKRADHAR
 
-[Live Site](https://rahulchakradhar.dev) · [Architecture](docs/ARCHITECTURE.md) · [Prompt Guide](docs/PROMPT_GUIDE.md)
+### Living Portfolio Platform &nbsp;·&nbsp; Multi-Theme CMS Studio &nbsp;·&nbsp; Real-Time Sound & Motion
 
-![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=flat-square&logo=nextdotjs)
-![React](https://img.shields.io/badge/React-19.2-149ECA?style=flat-square&logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-06B6D4?style=flat-square&logo=tailwindcss)
-![Firebase](https://img.shields.io/badge/Firebase-Firestore_Admin-FFCA28?style=flat-square&logo=firebase&logoColor=black)
-![Groq](https://img.shields.io/badge/AI-Groq_LLM-F55036?style=flat-square)
-![WebAuthn](https://img.shields.io/badge/Auth-Passkey_%2B_TOTP_%2B_OTP-101010?style=flat-square)
+<br />
 
-</div>
+**[Live Portfolio](https://rahulchakradhar.dev)** &nbsp;&nbsp;|&nbsp;&nbsp; **[Architecture](docs/ARCHITECTURE.md)** &nbsp;&nbsp;|&nbsp;&nbsp; **[Prompt Guide](docs/PROMPT_GUIDE.md)** &nbsp;&nbsp;|&nbsp;&nbsp; **[GitHub](https://github.com/rahulchakradhar30)**
+
+<br />
+
+![Next.js](https://img.shields.io/badge/Next.js-16.2-0A0A0A?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19.2-0A0A0A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-0A0A0A?style=for-the-badge&logo=typescript&logoColor=3178C6)
+![Tailwind](https://img.shields.io/badge/Tailwind-4.x-0A0A0A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
+![Firebase](https://img.shields.io/badge/Firestore-Live_CMS-0A0A0A?style=for-the-badge&logo=firebase&logoColor=FFCA28)
+![Groq](https://img.shields.io/badge/Groq-AI_Co--Pilot-0A0A0A?style=for-the-badge)
+
+<br />
 
 ---
 
-## Philosophy
+</div>
 
-Most developer portfolios are static brochures. This platform is built as a **living, admin-controlled publishing engine**:
+> **One backend. Three completely isolated visual architectures. Zero hardcoded content.**  
+> Engineered from the ground up as a dynamic publishing engine — combining a live Firestore CMS, a calm Linear/Vercel-style private studio, Groq-powered writing automation, cryptographic two-way messaging, and a procedural underwater Web Audio engine.
 
-- **Dynamic Everything:** Every headline, project case study, experience entry, skill evidence link, SEO meta tag, theme switch, dock item, and ambient audio setting lives in **Firebase Firestore** and renders dynamically via Next.js App Router (`force-dynamic`).
-- **Complete Visual Freedom:** Switch globally between **3 fully isolated Theme Packs** in one click from Admin — zero code edits, zero data loss, 100% shared backend.
-- **Crafted Motion & Sound:** From an editorial paper layout to a living **underwater White Pop Art ocean** complete with procedural Web Audio API soundscapes that deepen as you scroll.
-- **Hardened Private Studio:** A clean, flat Linear/Vercel-inspired Admin Studio guarded by mandatory 2FA (**Passkey**, **Google Authenticator TOTP**, or **Email OTP**), silent bot shielding, HMAC-signed idle timeouts, and full login audit logs.
+<br />
+
+## At a Glance
+
+| Specification | Detail |
+| :--- | :--- |
+| **Theme Architectures** | `3` isolated packs — Editorial Paper · Immersive Room · White Pop Art Ocean |
+| **Private Studio Views** | `17` live CMS modules + `Ctrl+K` Quick Jump + real-time unread badges (`1..9+`) |
+| **Ambient Audio Engine** | `7` procedural Web Audio API layers · `0 KB` external audio files · scroll-depth reactive |
+| **Security Posture** | Mandatory 2FA (**Passkey / TOTP / Email OTP**) · `2h` hard max · `15m` HMAC idle timeout |
+| **Client Messaging** | Email-gated `/reply/[token]` chat threads (`144-bit` token · constant-time verification) |
+| **AI Writing Stack** | Groq LLM (`gpt-oss-120b` → `qwen3.8-27b` → `gpt-oss-20b`) + Firestore AI Brain |
+| **Code Health** | `0` TypeScript errors · `0` ESLint errors · `100%` admin routes auth-guarded |
 
 ---
 
 ## System Architecture
 
 ```mermaid
-flowchart LR
-    V["Visitor (Mobile / PC)"] --> APP["Next.js 16 App Router"]
-    A["Admin (rahul / studio)"] --> AUTH["2FA Gate: Passkey / TOTP / OTP"]
-    AUTH --> API["Protected /api/admin/*"]
-    APP --> TR["ThemeRenderer (active themeMode)"]
-    TR --> T1["Theme 01: Editorial Paper"]
-    TR --> T2["Theme 02: Immersive Room"]
-    TR --> T3["Theme 03: White Pop Art Ocean"]
-    API --> DB["Firebase Firestore"]
-    APP --> DB
-    API --> GROQ["Groq AI Co-Pilot + AI Brain"]
-    API --> SMTP["Gmail SMTP + /reply/[token]"]
-    API --> CLD["Cloudinary Media CDN"]
+flowchart TB
+    subgraph Client["Public Experience"]
+        V["Visitor (Mobile / Desktop)"]
+        TR["ThemeRenderer"]
+        T1["Theme 01: Editorial Paper"]
+        T2["Theme 02: Immersive Room"]
+        T3["Theme 03: White Pop Art Ocean"]
+        AU["Web Audio 7-Layer Ocean Engine"]
+        RP["/reply/[token] Private Thread"]
+    end
+
+    subgraph Studio["Private Admin Studio (rahul / studio)"]
+        LG["Hardened Login + Bot Shield"]
+        FA["Mandatory 2FA: Passkey / TOTP / OTP"]
+        CM["17 CMS Views + Ctrl+K Quick Jump"]
+    end
+
+    subgraph Backend["Next.js 16 App Router & Services"]
+        API["Protected /api/admin/*"]
+        PUB["Public APIs: contact / hire / experiences / chat"]
+        DB[("Firebase Firestore")]
+        GQ["Groq AI Co-Pilot + AI Brain"]
+        SM["Gmail SMTP (465 -> 587 fallback)"]
+        CD["Cloudinary Media CDN"]
+    end
+
+    V --> TR
+    TR --> T1 & T2 & T3
+    T3 --> AU
+    V --> RP & PUB
+    LG --> FA --> CM --> API
+    PUB --> DB
+    API --> DB & GQ & SM & CD
+    TR --> DB
+    RP --> DB
 ```
-
----
-
-## Working Sitemap
-
-### Public Routes
-| Route | Purpose |
-|---|---|
-| `/` | Dynamic homepage rendered by the active Theme Pack (`paper` / `spatial` / `popart`) |
-| `/projects` | Full filterable projects directory |
-| `/projects/[id]` | Isolated case study view (Theme 03 Ocean Case Study vs. Classic Themes 01/02) |
-| `/skills` | Full skill index with clickable LinkedIn-style **Skill Evidence Modal** |
-| `/certifications` | Complete credentials showcase |
-| `/certifications/[id]` | Individual credential verification view |
-| `/experience` | Timeline linking roles, skills, projects, and certifications |
-| `/proof-mode` | Interactive Proof Mode showcase |
-| `/proof-mode/[id]` | Proof Mode deep-dive experience |
-| `/hire` | Dedicated Hire Me intake portal |
-| `/reply/[token]` | **Email-gated private chat portal** (1 unique URL per Contact / Hire / Mail thread) |
-
-### Private Studio Routes
-| Route | Purpose |
-|---|---|
-| `/admin/login` | Hardened login (Honeypot + Timing + 0.6s Hold + 1-Tap Passkey / TOTP / Email OTP) |
-| `/admin/dashboard` | Flat `rahul / studio` CMS with `Ctrl+K` Quick Jump, collapsible sidebar, live `1..9+` unread badges, mobile bottom bar, and 17 management views |
 
 ---
 
 ## The Three Theme Packs
 
-| Pack | Directory | Visual Identity | Status |
-|---|---|---|---|
-| **Theme 01 — Editorial Paper** | `app/components/theme1/` | Warm archival paper, refined typography, configurable glassmorphism & hierarchical motion controls | Barrel Pack Organized |
-| **Theme 02 — Immersive Room** | `app/components/theme2/` | Spatial showcase room with interactive depth & wall exhibits | Isolated |
-| **Theme 03 — White Pop Art Ocean** | `app/components/theme3/` | Crisp white grid canvas, bold ink borders, zero-gravity drift, living underwater marine ecosystem, depth-reactive procedural Web Audio | Strictly Isolated |
+Every public section pulls from the exact same live Firestore collections. Switching themes inside **Admin → Themes** transforms the entire website instantly with zero code changes and zero data loss.
 
-> **Isolation Rule:** Theme 03 styles and motion rules are strictly scoped to `html[data-theme-mode="popart"]` and `app/components/theme3/`. Theme 01's `AnimationsTab` never overrides Theme 03.
+| Pack | Path | Design Language | Animation Isolation |
+| :--- | :--- | :--- | :--- |
+| **Theme 01 — Editorial Paper** | `app/components/theme1/` | Warm archival paper, refined serif/grotesk hierarchy, configurable glassmorphism | Controlled by `AnimationsTab` + `MotionProvider` |
+| **Theme 02 — Immersive Room** | `app/components/theme2/` | Spatial showcase environment with layered wall exhibits | Self-contained |
+| **Theme 03 — White Pop Art Ocean** | `app/components/theme3/` | Crisp grid canvas, bold `#101010` ink borders, `#2457FF` / `#FFD83D` / `#FF3535` accents, zero-gravity drift, living marine reef, scuba diver, dolphin pair, procedural audio | Strictly scoped to `html[data-theme-mode="popart"]` — completely decoupled from Theme 01 |
 
----
-
-## Core Working Algorithms & Engines
-
-1. **Procedural 7-Layer Underwater Ocean Audio (`PopOceanAudio.tsx`)**
-   - **0 KB** of external audio files — synthesized live via Web Audio API.
-   - Layers: brown-noise deep rumble, pink-noise dual-LFO rolling swell, `C2 + G2` harmonic drone, random bubble plinks, **stereo-panned fish movement glides**, **scuba diver exhale + bubble trails**, and rare distant harmonic echo pings.
-   - **Depth-Reactive Mapping:** Scroll progress (`0 → 1`) continuously scales master volume (`0.085 → 0.34`), sweeps low-pass filter (`420 Hz → 155 Hz`), and deepens rumble.
-   - **Tactile Water-Droplet Click FX:** Dual-harmonic rising sine envelope on every button/link tap.
-   - **Admin Master Kill-Switch:** Toggling `oceanAudioEnabled` in **Admin → Themes** immediately kills audio and hides the top-right speaker button site-wide.
-
-2. **LinkedIn-Style Skill Evidence Graph (`SkillEvidenceModal.tsx`)**
-   - Clicking any skill merges **explicit Admin links** (`linkedProjectIds`, `linkedCertificationIds`, `linkedExperienceIds`) **plus reverse links** from Experience entries (`skills` / `technologies`) and Project `tech` arrays — zero duplicate linking required.
-
-3. **Email-Gated Isolated Two-Way Reply Threads (`/reply/[token]`)**
-   - Every Contact submission, Hire request, and composed email receives a unique 144-bit cryptographic `replyToken` (`crypto.randomBytes(18)`).
-   - Constant-time email matching (`crypto.timingSafeEqual`) protects every thread before revealing messages.
-   - Admin controls: **Copy Thread Link**, **Close / Reopen**, **Regenerate Link** (instant revocation).
-
-4. **Deterministic Scroll-Restoring Navigation (`NavigationContext.tsx`)**
-   - Maintains an explicit `pathname + search` navigation stack (`sessionStorage`).
-   - Restores exact scroll position on Back navigation while pausing `IntersectionObserver` interference and disabling smooth-scroll hijack during restore.
-
-5. **Groq Admin AI Co-Pilot & AI Brain (`app/lib/groq.ts`)**
-   - Uses live Groq models (`openai/gpt-oss-120b` → `qwen/qwen3.8-27b` → `openai/gpt-oss-20b`).
-   - Combines your Firestore-stored **AI Brain** (persona, tone, signature, avoided clichés, few-shot examples) with live portfolio knowledge (projects, skills, experience, certifications) to draft case studies, replies, composed HTML emails, bios, and SEO packs.
-
-6. **Hardened Auth & Session Guard (`app/lib/adminAuth.ts`, `app/lib/webauthn.ts`)**
-   - Direct 2FA-less `/api/admin/auth/login` permanently blocked (`403`).
-   - Strict **2-hour absolute max** (`auth_time`) + **15-minute server-side idle timeout** (`HMAC-SHA256` signed `adminActivity` cookie).
-   - `httpOnly`, `secure`, `sameSite: 'strict'` cookies + `revokeRefreshTokens` on logout.
-   - Dynamic WebAuthn `rpID` / `origin` resolution across Vercel proxy, apex/www domains, and localhost.
+> **Admin Studio (`/admin/*`):** Intentionally renders on a flat, static `#FAFAFA` workspace with zero public canvas, zero ocean graphics, and zero floating motion so daily editing stays instant and distraction-free.
 
 ---
 
-## Local Development
+## Core Algorithms & Engineering Highlights
+
+### 1. Scroll-Depth Procedural Ocean Audio (`PopOceanAudio.tsx`)
+Instead of shipping multi-megabyte MP3 loops, the ocean soundscape is **synthesized live in real time** via the browser's Web Audio API. As you scroll from the Hero surface into the deep reef below, acoustics morph continuously:
+
+| Scroll Depth | Master Gain | Low-Pass Swell Filter | Rumble Layer | Micro-Foley Activity |
+| :--- | :---: | :---: | :---: | :--- |
+| **0% (Hero Surface)** | `0.085` | `420 Hz` (open water) | `0.34` | Light bubble plinks |
+| **50% (Mid-Ocean)** | `0.213` | `288 Hz` (submerged) | `0.56` | Stereo fish glides + diver exhale |
+| **100% (Deep Reef)** | `0.340` | `155 Hz` (deep pressure) | `0.78` | Full ambiance + distant echo ping |
+
+- **7 Layers:** Brown-noise deep rumble · Pink-noise dual-LFO swell · `C2 + G2` harmonic drone · Random bubble plinks · Stereo-panned (`StereoPannerNode`) fish glides · Scuba regulator exhale + rising bubble cluster · Rare distant underwater echo ping.
+- **Tactile Feedback:** Every button/link tap plays a dual-harmonic rising sine **water droplet pop** (`65ms` cooldown).
+- **Master Kill-Switch:** Admin toggles `oceanAudioEnabled` inside **Themes** — muting immediately closes the `AudioContext` and hides the top-right speaker icon site-wide.
+
+---
+
+### 2. LinkedIn-Style Bidirectional Skill Evidence Graph (`SkillEvidenceModal.tsx`)
+Clicking any skill on the homepage or `/skills` opens a responsive proof sheet answering *"Where was this learned and applied?"*
+- Merges **explicit Admin links** (`linkedProjectIds`, `linkedCertificationIds`, `linkedExperienceIds`)
+- **Plus reverse inference** from Experience entries (`skills` / `technologies`) and Project `tech` arrays
+- Direct navigation to live `/projects/[id]` case studies, `/experience`, and external credential verification URLs.
+
+---
+
+### 3. Isolated Two-Way Client Reply Architecture (`/reply/[token]`)
+
+```mermaid
+sequenceDiagram
+    participant U as Client (example@gmail.com)
+    participant S as Next.js Server
+    participant DB as Firestore
+    participant A as Admin Studio
+
+    U->>S: Submits Contact / Hire form
+    S->>DB: Create doc with unique 144-bit replyToken
+    A->>S: Sends reply (or Compose Mail)
+    S->>U: SMTP email with live /reply/[token] link
+    U->>S: Opens link + confirms email address
+    S-->>U: Constant-time match -> unlocks ONLY this thread
+    U->>S: Posts reply in chat UI
+    S->>DB: Appends inbound reply, marks read=false
+    A->>DB: Live unread badge increments (1..9+) instantly
+```
+
+- **1 Thread = 1 Unique URL.** Submitting a new Contact or Hire request always creates a fresh thread and token.
+- **Admin Controls:** Copy Thread Link · Close / Reopen Thread · Regenerate Link (instantly revokes previous URLs).
+
+---
+
+### 4. Groq AI Co-Pilot & Dynamic AI Brain (`app/lib/groq.ts`)
+No static templates or expensive fine-tuning required.
+- Stores your **AI Brain** in Firestore (`site_settings/ai_profile`): persona, role tagline, email signature, default tone, avoided cliché words, custom rules, and up to 8 few-shot style examples.
+- Auto-injects **live portfolio knowledge** (projects, skills, experience, certifications) into every generation request.
+- Integrated directly into **Projects** (summary, full HTML case study, problem/solution/highlights/metrics), **Messages** (context-aware replies & follow-ups), **Compose Mail** (subject + HTML body), **Experience**, **Skills**, **Certifications**, **Content**, and **SEO**.
+
+---
+
+### 5. Hardened Admin Security & Auth Flow (`adminAuth.ts`, `webauthn.ts`)
+- **No 2FA Bypass:** Direct token login (`/api/admin/auth/login`) is permanently disabled (`403`).
+- **Session Limits:** Strict **2-hour hard maximum** (`auth_time`) + **15-minute server-enforced idle expiry** backed by an `HMAC-SHA256` signed `adminActivity` cookie — closing/reopening a laptop after idle time always forces re-authentication.
+- **Cookie & Header Hardening:** `httpOnly`, `secure`, `sameSite: 'strict'`, `Cache-Control: no-store`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, plus `revokeRefreshTokens` on logout.
+- **Silent Bot Shield:** Invisible honeypot input, minimum submit timing check, `0.6s` press-and-hold human confirmation, and IP rate limiting (`6 req/min` on 2FA verify).
+- **Proxy-Safe Passkeys:** Dynamic `rpID` / `origin` derivation across Vercel proxy, apex/www custom domains, and localhost — plus 1-tap direct biometric prompt without intermediate confirmation pages.
+- **Dedicated Audit Trail:** Separate **Login Audit Logs** view tracking every verified login, method (`PASSKEY` / `TOTP` / `EMAIL_OTP`), failure, logout, IP, and timestamp.
+
+---
+
+### 6. Deterministic Scroll-Restoring Navigation (`NavigationContext.tsx`)
+Tracks an explicit `pathname + search` navigation stack in `sessionStorage`, capturing continuous scroll positions and restoring the **exact** section and pixel offset on Back navigation while preventing smooth-scroll hijacking and observer interference.
+
+---
+
+<details>
+<summary><strong>Complete Working Sitemap (Public & Studio Routes)</strong></summary>
+
+<br />
+
+**Public Routes**
+| Route | Description |
+| :--- | :--- |
+| `/` | Dynamic homepage rendered by the active Theme Pack |
+| `/projects` | Full projects directory |
+| `/projects/[id]` | Isolated case study view (Theme 03 Ocean Case Study vs. Classic Themes 01/02) |
+| `/skills` | Full skill directory with clickable Skill Evidence modal |
+| `/certifications` | Credentials showcase |
+| `/certifications/[id]` | Individual credential verification page |
+| `/experience` | Career timeline with linked skills, projects, and certifications |
+| `/proof-mode` & `/proof-mode/[id]` | Interactive Proof Mode showcase |
+| `/hire` | Dedicated Hire Me intake portal |
+| `/reply/[token]` | Email-gated private two-way reply chat portal |
+
+**Private Studio Routes**
+| Route | Description |
+| :--- | :--- |
+| `/admin/login` | Hardened login with Bot Shield & 1-Tap Passkey / TOTP / Email OTP |
+| `/admin/dashboard` | `rahul / studio` CMS (`?tab=` synced, `Ctrl+K` Quick Jump, collapsible sidebar, live `1..9+` badges, mobile bottom bar) |
+
+</details>
+
+<details>
+<summary><strong>Repository Structure</strong></summary>
+
+<br />
+
+```text
+.
+├── app/
+│   ├── admin/                  # Login + static rahul/studio CMS (17 views)
+│   ├── api/                    # Protected admin APIs + public intake/reply/chat routes
+│   ├── components/
+│   │   ├── theme1/             # Theme 01 — Editorial Paper barrel pack
+│   │   ├── theme2/             # Theme 02 — Immersive Room pack
+│   │   └── theme3/             # Theme 03 — White Pop Art Ocean pack + Audio engine
+│   ├── lib/                    # Auth, Groq, SMTP, WebAuthn, HTML sanitizer, types
+│   ├── projects/, skills/, certifications/, experience/, hire/, proof-mode/
+│   ├── reply/[token]/          # Responsive email-gated client chat portal
+│   └── layout.tsx              # Live Firestore generateMetadata() + generateViewport()
+├── docs/
+│   ├── ARCHITECTURE.md         # Deep-dive technical reference
+│   ├── PROMPT_GUIDE.md         # Prompt rules & reusable extension templates
+│   ├── AGENTS.md
+│   └── CLAUDE.md
+├── firestore.rules
+├── next.config.ts
+├── proxy.ts
+└── README.md
+```
+
+</details>
+
+<details>
+<summary><strong>Local Setup & Environment Variables</strong></summary>
+
+<br />
 
 ```bash
 npm install
 npm run dev
 ```
 
-### Required Environment Variables (Names Only)
-| Group | Variables |
-|---|---|
+Verify types and lint before pushing:
+```bash
+npx tsc --noEmit && npm run lint
+```
+
+| Category | Required Variable Names |
+| :--- | :--- |
 | **Site & Admin** | `NEXT_PUBLIC_SITE_URL`, `ADMIN_GOOGLE_EMAIL`, `ADMIN_SESSION_SECRET` |
 | **Firebase Client** | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` |
 | **Firebase Admin** | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` |
 | **Email (SMTP)** | `EMAIL_USER`, `EMAIL_PASS` |
 | **AI (Groq)** | `GROQ_API_KEY` |
-| **Media** | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+| **Media CDN** | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 | **Passkeys (Optional)** | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_NAME` |
+
+</details>
 
 ---
 
-## Documentation Index
-- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Deep-dive technical layout, Firestore schema, API groups, and security model.
-- **[docs/PROMPT_GUIDE.md](docs/PROMPT_GUIDE.md)** — How this portfolio is prompted, structured, and safely extended.
+<div align="center">
+
+<sub>Built with precision, restraint, and curiosity · <a href="https://rahulchakradhar.dev">rahulchakradhar.dev</a></sub>
+
+</div>
