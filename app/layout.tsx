@@ -15,85 +15,129 @@ import type { PortfolioContent } from "@/app/lib/types";
 
 export const dynamic = "force-dynamic";
 
-// Explicit viewport export — required by Next.js 14+ for themeColor and other viewport controls
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#fdfbf7",
-};
+export async function generateViewport(): Promise<Viewport> {
+  let themeColor = "#fdfbf7";
+  try {
+    const raw = (await serverFirebaseHelpers.getPortfolioContent()) as PortfolioContent | null;
+    if (raw?.seoThemeColor && /^#[0-9a-fA-F]{3,8}$/.test(raw.seoThemeColor.trim())) {
+      themeColor = raw.seoThemeColor.trim();
+    }
+  } catch {
+    // keep default
+  }
+  return {
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 5,
+    themeColor,
+  };
+}
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Rahul Chakradhar | AI/ML Engineer & Full Stack Developer",
-    template: `%s | ${SITE_NAME}`,
-  },
-  description: "Portfolio of Rahul Chakradhar — AI/ML student, Full Stack Developer, and Creative Technologist building AI-powered digital products, web experiences, and innovative technology projects.",
-  applicationName: SITE_NAME,
-  authors: [{ name: PRIMARY_NAME, url: SITE_URL }],
-  creator: PRIMARY_NAME,
-  publisher: PRIMARY_NAME,
-  keywords: [
-    ...NAME_VARIATIONS,
-    "AI Engineer",
-    "Full Stack Developer",
-    "AI/ML Engineer",
-    "Software Developer",
-    "Student Researcher",
-    "Rahul Chakradhar Portfolio",
-    "Next.js Portfolio",
-    "React Engineer",
-    "TypeScript Developer",
-  ],
-  icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/api/favicon", type: "image/png" },
-    ],
-    apple: [{ url: "/favicon.ico" }],
-  },
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    title: "Rahul Chakradhar | AI/ML Engineer & Full Stack Developer",
-    description: "Portfolio of Rahul Chakradhar — AI/ML student, Full Stack Developer, and Creative Technologist building AI-powered digital products, web experiences, and innovative technology projects.",
-    url: SITE_URL,
-    locale: "en_US",
-    images: [
-      {
-        // Absolute URL required for OG image crawlers to fetch reliably
-        url: `${SITE_URL}/api/og`,
-        width: 1200,
-        height: 630,
-        alt: `${PRIMARY_NAME} Portfolio`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Rahul Chakradhar | AI/ML Engineer & Full Stack Developer",
-    description: "Portfolio of Rahul Chakradhar — AI/ML student, Full Stack Developer, and Creative Technologist building AI-powered digital products, web experiences, and innovative technology projects.",
-    site: "@rahulchakradhar",
-    creator: "@rahulchakradhar",
-    // Absolute URL required for Twitter card image crawlers
-    images: [`${SITE_URL}/api/og`],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+export async function generateMetadata(): Promise<Metadata> {
+  let raw: PortfolioContent | null = null;
+  try {
+    raw = (await serverFirebaseHelpers.getPortfolioContent()) as PortfolioContent | null;
+  } catch {
+    raw = null;
+  }
+
+  const defaultTitle = "Rahul Chakradhar | AI/ML Engineer & Full Stack Developer";
+  const defaultDesc =
+    "Portfolio of Rahul Chakradhar — AI/ML student, Full Stack Developer, and Creative Technologist building AI-powered digital products, web experiences, and innovative technology projects.";
+
+  const title = raw?.seoTitle?.trim() || defaultTitle;
+  const description = raw?.seoDescription?.trim() || defaultDesc;
+  const canonicalUrl =
+    raw?.seoCanonicalUrl && /^https?:\/\//i.test(raw.seoCanonicalUrl.trim())
+      ? raw.seoCanonicalUrl.trim()
+      : SITE_URL;
+  const ogImage =
+    raw?.seoOgImage && /^https?:\/\//i.test(raw.seoOgImage.trim())
+      ? raw.seoOgImage.trim()
+      : `${SITE_URL}/api/og`;
+  const keywords = raw?.seoKeywords?.trim()
+    ? raw.seoKeywords
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean)
+    : [
+        ...NAME_VARIATIONS,
+        "AI Engineer",
+        "Full Stack Developer",
+        "AI/ML Engineer",
+        "Software Developer",
+        "Student Researcher",
+        "Rahul Chakradhar Portfolio",
+        "Next.js Portfolio",
+        "React Engineer",
+        "TypeScript Developer",
+      ];
+
+  const robotsStr = (raw?.seoRobots || "index, follow").toLowerCase();
+  const shouldIndex = !robotsStr.includes("noindex");
+  const shouldFollow = !robotsStr.includes("nofollow");
+  const twitterCard =
+    raw?.seoTwitterCard === "summary" ? "summary" : "summary_large_image";
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: title,
+      template: `%s | ${raw?.seoTitle?.trim() ? title.split("|")[0].trim() : SITE_NAME}`,
     },
-  },
-  alternates: {
-    canonical: SITE_URL,
-  },
-};
+    description,
+    applicationName: SITE_NAME,
+    authors: [{ name: PRIMARY_NAME, url: SITE_URL }],
+    creator: PRIMARY_NAME,
+    publisher: PRIMARY_NAME,
+    keywords,
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/api/favicon", type: "image/png" },
+      ],
+      apple: [{ url: "/favicon.ico" }],
+    },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      title,
+      description,
+      url: canonicalUrl,
+      locale: "en_US",
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: `${PRIMARY_NAME} Portfolio`,
+        },
+      ],
+    },
+    twitter: {
+      card: twitterCard,
+      title,
+      description,
+      site: "@rahulchakradhar",
+      creator: "@rahulchakradhar",
+      images: [ogImage],
+    },
+    robots: {
+      index: shouldIndex,
+      follow: shouldFollow,
+      googleBot: {
+        index: shouldIndex,
+        follow: shouldFollow,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
+    alternates: {
+      canonical: canonicalUrl,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

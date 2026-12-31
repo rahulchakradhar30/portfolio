@@ -171,10 +171,10 @@ export default function AnimationsTab() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--foreground)]/10 bg-[var(--surface-soft)] px-3 py-1 text-xs font-semibold text-[var(--foreground)]/70">
               <Sparkles className="h-3.5 w-3.5" />
-              Motion Settings Studio
+              Theme 01 (Paper Layout) Only
             </div>
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">
-              Hierarchical Animation Controls & Motion Blur Studio
+              Theme 01 Animation Controls
             </h2>
           </div>
           <button

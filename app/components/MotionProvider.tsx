@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { usePortfolioContent } from "./PortfolioContentProvider";
 import { getResolvedAnimation, ResolvedAnimationResult } from "@/app/lib/animationResolver";
-import { getActiveTheme, applyThemeTokensToDOM } from "@/app/lib/themeResolver";
+import { getActiveTheme, getActiveThemeMode, applyThemeTokensToDOM } from "@/app/lib/themeResolver";
 import { applyGlassTokensToDOM } from "@/app/lib/glassResolver";
 
 type MotionMode = "system" | "full" | "reduced";
@@ -70,14 +70,18 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     window.localStorage.setItem(MAGNIFIER_STORAGE_KEY, String(magnifierEnabled));
   }, [magnifierEnabled]);
 
-  const dbScrollEffects = content ? content.scrollEffects !== false : true;
+  const isPopArt = getActiveThemeMode(content?.themeConfig) === "popart";
+  const dbScrollEffects = isPopArt ? true : content ? content.scrollEffects !== false : true;
 
-  const reducedMotion = motionMode === "reduced" || (motionMode === "system" && systemReduced);
-  const scrollEffectsEnabled = dbScrollEffects && !reducedMotion;
+  // Theme 03 manages its own built-in animations independently of Theme 01 settings
+  const reducedMotion = isPopArt
+    ? false
+    : motionMode === "reduced" || (motionMode === "system" && systemReduced);
+  const scrollEffectsEnabled = isPopArt ? true : dbScrollEffects && !reducedMotion;
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-motion", reducedMotion ? "reduced" : "full");
-  }, [reducedMotion]);
+    document.documentElement.setAttribute("data-motion", isPopArt ? "full" : reducedMotion ? "reduced" : "full");
+  }, [isPopArt, reducedMotion]);
 
   const cycleMotionMode = () => {
     setMotionMode((prev) => {
