@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminAuth, getAdminDb } from '@/app/lib/firebaseAdmin';
-import { ADMIN_SESSION_COOKIE } from '@/app/lib/adminAuth';
+import {
+  ADMIN_SESSION_MAX_AGE_MS,
+  attachAdminSessionCookies,
+} from '@/app/lib/adminAuth';
 import { asyncEnforceAdminRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
 import { type OtpEntry, MAX_VERIFY_ATTEMPTS } from '../send-otp/route';
 
-const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 5; // 5 days
+// Use strict centralized session lifetime (2 hours max + 15 min idle)
 
 export async function POST(request: NextRequest) {
   try {
@@ -103,9 +106,10 @@ export async function POST(request: NextRequest) {
     // OTP is valid — remove from Firestore
     await db.collection('admin_otps').doc(decodedIdToken.uid).delete();
 
-    // Create session cookie (same as existing login flow)
-    const expiresIn = SESSION_MAX_AGE_MS;
-    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, { expiresIn });
+    // Create strict session cookie (2h max + 15m server-side idle)
+    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
+      expiresIn: ADMIN_SESSION_MAX_AGE_MS,
+    });
 
     const response = NextResponse.json(
       {
@@ -120,17 +124,7 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
 
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    response.headers.set('Pragma', 'no-cache');
-
-    response.cookies.set(ADMIN_SESSION_COOKIE, sessionCookie, {
-      maxAge: Math.floor(expiresIn / 1000),
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    });
-
+    attachAdminSessionCookies(response, sessionCookie, decodedIdToken.uid);
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : '';

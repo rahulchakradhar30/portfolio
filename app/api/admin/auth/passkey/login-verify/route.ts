@@ -1,20 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthenticationResponse, AuthenticationResponseJSON, AuthenticatorTransportFuture } from '@simplewebauthn/server';
 import { getAdminAuth } from '@/app/lib/firebaseAdmin';
-import { ADMIN_SESSION_COOKIE } from '@/app/lib/adminAuth';
+import {
+  ADMIN_SESSION_MAX_AGE_MS,
+  attachAdminSessionCookies,
+} from '@/app/lib/adminAuth';
 import { getAdminSecurityDoc, saveAdminSecurityDoc, resolveUsable2FAMethods } from '@/app/lib/admin2FA';
 import { asyncEnforceAdminRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
 import { resolveWebAuthnParams } from '@/app/lib/webauthn';
 
-const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 5; // 5 days
+// Use strict centralized session lifetime (2 hours max + 15 min idle)
 
 export async function POST(request: NextRequest) {
   try {
     const originError = rejectDisallowedOrigin(request);
     if (originError) return originError;
 
-    const limit = await asyncEnforceAdminRateLimit({ request, scope: 'admin-passkey-verify', max: 10, windowMs: 60_000 });
+    const limit = await asyncEnforceAdminRateLimit({ request, scope: 'admin-passkey-verify', max: 6, windowMs: 60_000 });
     if (!limit.ok) return limit.response;
 
     let payload: unknown;
@@ -103,9 +106,10 @@ export async function POST(request: NextRequest) {
       pendingWebAuthnChallenge: '',
     });
 
-    // Passkey verified! Issue Admin session cookie
-    const expiresIn = SESSION_MAX_AGE_MS;
-    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, { expiresIn });
+    // Passkey verified! Issue strict Admin session cookie (2h max + 15m server-side idle)
+    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
+      expiresIn: ADMIN_SESSION_MAX_AGE_MS,
+    });
 
     const response = NextResponse.json(
       {
@@ -120,17 +124,7 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
 
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    response.headers.set('Pragma', 'no-cache');
-
-    response.cookies.set(ADMIN_SESSION_COOKIE, sessionCookie, {
-      maxAge: Math.floor(expiresIn / 1000),
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    });
-
+    attachAdminSessionCookies(response, sessionCookie, decodedIdToken.uid);
     return response;
   } catch (error) {
     console.error('Passkey login-verify error:', error);

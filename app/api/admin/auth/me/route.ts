@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { assertAdminSession } from '@/app/lib/adminAuth';
+import {
+  assertAdminSession,
+  applyAdminSecurityHeaders,
+  refreshAdminActivityCookie,
+} from '@/app/lib/adminAuth';
 
 export async function GET(request: NextRequest) {
   const auth = await assertAdminSession(request);
@@ -20,7 +24,8 @@ export async function GET(request: NextRequest) {
     { status: 200 }
   );
 
-  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  response.headers.set('Pragma', 'no-cache');
+  applyAdminSecurityHeaders(response);
+  // Slide idle window forward only on confirmed authenticated check
+  refreshAdminActivityCookie(response, auth.decoded.uid);
   return response;
 }
