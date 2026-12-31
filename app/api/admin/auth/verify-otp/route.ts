@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminAuth, getAdminDb } from '@/app/lib/firebaseAdmin';
+import { logAdminAudit } from '@/app/lib/adminAudit';
 import {
   ADMIN_SESSION_MAX_AGE_MS,
   attachAdminSessionCookies,
@@ -125,6 +126,13 @@ export async function POST(request: NextRequest) {
     );
 
     attachAdminSessionCookies(response, sessionCookie, decodedIdToken.uid);
+    await logAdminAudit({
+      request,
+      email,
+      action: 'auth.login_success',
+      status: 'success',
+      details: { method: 'EMAIL_OTP' },
+    }).catch(() => {});
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : '';

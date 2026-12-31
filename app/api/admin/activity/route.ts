@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const querySnapshot = await adminDb
       .collection("admin_activity_logs")
       .orderBy("timestamp", "desc")
-      .limit(50)
+      .limit(150)
       .get();
 
     const activities = querySnapshot.docs.map((doc) => ({

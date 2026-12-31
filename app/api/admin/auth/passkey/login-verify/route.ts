@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthenticationResponse, AuthenticationResponseJSON, AuthenticatorTransportFuture } from '@simplewebauthn/server';
 import { getAdminAuth } from '@/app/lib/firebaseAdmin';
+import { logAdminAudit } from '@/app/lib/adminAudit';
 import {
   ADMIN_SESSION_MAX_AGE_MS,
   attachAdminSessionCookies,
@@ -86,6 +87,13 @@ export async function POST(request: NextRequest) {
     });
 
     if (!verification.verified || !verification.authenticationInfo) {
+      await logAdminAudit({
+        request,
+        email,
+        action: 'auth.login_failed',
+        status: 'failed',
+        details: { method: 'PASSKEY', reason: 'verification_failed' },
+      }).catch(() => {});
       return NextResponse.json({ error: 'Passkey verification failed.' }, { status: 401 });
     }
 
@@ -125,6 +133,13 @@ export async function POST(request: NextRequest) {
     );
 
     attachAdminSessionCookies(response, sessionCookie, decodedIdToken.uid);
+    await logAdminAudit({
+      request,
+      email,
+      action: 'auth.login_success',
+      status: 'success',
+      details: { method: 'PASSKEY', passkeyName: passkey.name || 'Device Passkey' },
+    }).catch(() => {});
     return response;
   } catch (error) {
     console.error('Passkey login-verify error:', error);

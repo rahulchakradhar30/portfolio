@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { assertFirebaseClientConfig, firebaseAuth } from '@/app/lib/firebaseClient';
 import { startAuthentication } from '@simplewebauthn/browser';
-import { KeyRound, Mail, Smartphone } from 'lucide-react';
+import { KeyRound, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 
 // ── Types ───────────────────────────────────────────────────────────
 type LoginStep = 'credentials' | 'choose-2fa' | 'otp' | 'totp' | 'passkey' | 'forgot-password';
@@ -251,6 +251,34 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState('');
   const [usableMethods, setUsableMethods] = useState<('EMAIL_OTP' | 'TOTP' | 'PASSKEY')[]>([]);
+  const [honeypot, setHoneypot] = useState('');
+  const [humanVerified, setHumanVerified] = useState(false);
+  const [holdProgress, setHoldProgress] = useState(0);
+  const holdTimerRef = useRef<number | null>(null);
+  const mountTimeRef = useRef<number>(Date.now());
+
+  const startHumanHold = () => {
+    if (humanVerified) return;
+    const started = performance.now();
+    if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
+    holdTimerRef.current = window.setInterval(() => {
+      const pct = Math.min(100, ((performance.now() - started) / 600) * 100);
+      setHoldProgress(pct);
+      if (pct >= 100) {
+        if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
+        holdTimerRef.current = null;
+        setHumanVerified(true);
+      }
+    }, 20);
+  };
+
+  const cancelHumanHold = () => {
+    if (holdTimerRef.current) {
+      window.clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (!humanVerified) setHoldProgress(0);
+  };
 
   // OTP state
   const [otpExpiresAt, setOtpExpiresAt] = useState(0);
@@ -381,6 +409,20 @@ export default function AdminLoginPage() {
 
   // ── Email/Password Login → Resolve 2FA Methods ─────────────────────
   const handleEmailPasswordLogin = async () => {
+    // Bot Shield: honeypot trap + timing check + 1-tap hold check
+    if (honeypot.trim() !== '') {
+      setError('Request blocked by security filter.');
+      return;
+    }
+    if (Date.now() - mountTimeRef.current < 450) {
+      setError('Please wait a moment before signing in.');
+      return;
+    }
+    if (!humanVerified) {
+      setError('Please press and hold the verification button to confirm you are human.');
+      return;
+    }
+
     setLoading(true);
     setLoadingStage('starting-email');
     setError(null);
@@ -852,6 +894,49 @@ export default function AdminLoginPage() {
                     </div>
                   </div>
 
+                  {/* Invisible Honeypot Anti-Bot Trap */}
+                  <input
+                    type="text"
+                    name="company_website"
+                    autoComplete="off"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+                  />
+
+                  {/* 1-Tap Press & Hold Human Verification (Zero typing, stops bots) */}
+                  <button
+                    type="button"
+                    onPointerDown={startHumanHold}
+                    onPointerUp={cancelHumanHold}
+                    onPointerLeave={cancelHumanHold}
+                    onPointerCancel={cancelHumanHold}
+                    disabled={loading}
+                    className={`relative w-full overflow-hidden rounded-xl border-2 px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition select-none ${
+                      humanVerified
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                        : 'border-[#7a5f47]/25 bg-[#fbf7f0] text-[#5f4a38] hover:border-[#8d6b4e]'
+                    }`}
+                  >
+                    {!humanVerified && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 bg-[#8d6b4e]/20 transition-[width] duration-75"
+                        style={{ width: `${holdProgress}%` }}
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center justify-center gap-2">
+                      <ShieldCheck className="h-4 w-4" />
+                      {humanVerified
+                        ? 'Human Verified'
+                        : holdProgress > 0
+                        ? 'Keep holding...'
+                        : 'Press & Hold to Verify Human (0.6s)'}
+                    </span>
+                  </button>
+
                   {/* Forgot password link */}
                   <div className="flex justify-end">
                     <button
@@ -865,7 +950,7 @@ export default function AdminLoginPage() {
                   </div>
 
                   {/* Submit */}
-                  <button id="email-sign-in-btn" onClick={handleEmailPasswordLogin} disabled={loading || !email.trim() || !password} className="paper-button-primary flex w-full items-center justify-center gap-2 px-5 py-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60 sm:text-base">
+                  <button id="email-sign-in-btn" onClick={handleEmailPasswordLogin} disabled={loading || !email.trim() || !password || !humanVerified} className="paper-button-primary flex w-full items-center justify-center gap-2 px-5 py-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60 sm:text-base">
                     {loading && (loadingStage === 'starting-email' || loadingStage === 'sending-otp') ? (
                       <>
                         <Spinner size={16} />
@@ -937,22 +1022,27 @@ export default function AdminLoginPage() {
                 )}
 
                 <div className="mt-6 space-y-3">
-                  {usableMethods.includes('EMAIL_OTP') && (
+                  {usableMethods.includes('PASSKEY') && (
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => handleSelectLoginMethod('EMAIL_OTP')}
-                      className="w-full flex items-center gap-4 rounded-2xl border border-[#7a5f47]/15 bg-white p-4 text-left transition-all hover:border-[#8d6b4e] hover:bg-[#fbf7f0] hover:shadow-md disabled:opacity-60 group"
+                      onClick={() => handleSelectLoginMethod('PASSKEY')}
+                      className="w-full flex items-center gap-4 rounded-2xl border-2 border-[#8d6b4e]/45 bg-[#fbf7f0] p-4 text-left transition-all hover:border-[#8d6b4e] hover:shadow-md disabled:opacity-60 group"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 text-amber-800 group-hover:scale-105 transition-transform">
-                        <Mail className="h-5 w-5" strokeWidth={2.2} />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100/70 text-purple-800 group-hover:scale-105 transition-transform">
+                        <KeyRound className="h-5 w-5" strokeWidth={2.2} />
                       </div>
                       <div className="flex-1">
-                        <h4 className="font-bold text-[#2f241b] text-base group-hover:text-[#8d6b4e] transition-colors">
-                          Email OTP
-                        </h4>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-bold text-[#2f241b] text-base group-hover:text-[#8d6b4e] transition-colors">
+                            Passkey
+                          </h4>
+                          <span className="rounded-full bg-[#8d6b4e] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                            Fastest · 1-Tap
+                          </span>
+                        </div>
                         <p className="text-xs text-[#6a5846] mt-0.5">
-                          Receive a one-time verification code by email.
+                          Use your device fingerprint, FaceID, PIN, or security key.
                         </p>
                       </div>
                     </button>
@@ -979,22 +1069,22 @@ export default function AdminLoginPage() {
                     </button>
                   )}
 
-                  {usableMethods.includes('PASSKEY') && (
+                  {usableMethods.includes('EMAIL_OTP') && (
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => handleSelectLoginMethod('PASSKEY')}
+                      onClick={() => handleSelectLoginMethod('EMAIL_OTP')}
                       className="w-full flex items-center gap-4 rounded-2xl border border-[#7a5f47]/15 bg-white p-4 text-left transition-all hover:border-[#8d6b4e] hover:bg-[#fbf7f0] hover:shadow-md disabled:opacity-60 group"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100/70 text-purple-800 group-hover:scale-105 transition-transform">
-                        <KeyRound className="h-5 w-5" strokeWidth={2.2} />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 text-amber-800 group-hover:scale-105 transition-transform">
+                        <Mail className="h-5 w-5" strokeWidth={2.2} />
                       </div>
                       <div className="flex-1">
                         <h4 className="font-bold text-[#2f241b] text-base group-hover:text-[#8d6b4e] transition-colors">
-                          Passkey
+                          Email OTP
                         </h4>
                         <p className="text-xs text-[#6a5846] mt-0.5">
-                          Use your device passkey, biometric, PIN, or security key.
+                          Receive a one-time verification code by email.
                         </p>
                       </div>
                     </button>

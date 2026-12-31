@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySync } from 'otplib';
 import { getAdminAuth } from '@/app/lib/firebaseAdmin';
+import { logAdminAudit } from '@/app/lib/adminAudit';
 import {
   assertAdminSession,
   ADMIN_SESSION_MAX_AGE_MS,
@@ -115,6 +116,13 @@ export async function POST(request: NextRequest) {
 
     const isValid = verifySync({ token: code, secret, epochTolerance: 1 });
     if (!isValid) {
+      await logAdminAudit({
+        request,
+        email,
+        action: 'auth.login_failed',
+        status: 'failed',
+        details: { method: 'TOTP', reason: 'invalid_code' },
+      }).catch(() => {});
       return NextResponse.json({ error: 'Invalid authenticator code. Please try again.' }, { status: 401 });
     }
 
@@ -137,6 +145,13 @@ export async function POST(request: NextRequest) {
     );
 
     attachAdminSessionCookies(response, sessionCookie, decodedIdToken.uid);
+    await logAdminAudit({
+      request,
+      email,
+      action: 'auth.login_success',
+      status: 'success',
+      details: { method: 'TOTP' },
+    }).catch(() => {});
     return response;
   } catch (error) {
     console.error('TOTP verify error:', error);
