@@ -654,9 +654,6 @@ export default function MessagesTab({ inboxType }: { inboxType: 'contact' | 'hir
           <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">
             Admin Communication Hub
           </h2>
-          <p className="mt-1 text-sm text-[var(--foreground)]/65">
-            Unified email center for Contact messages, Hire requests, client replies, and composed mails.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button

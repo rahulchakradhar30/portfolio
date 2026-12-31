@@ -205,9 +205,6 @@ function Panel({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--foreground)]/10 px-4 py-3.5 sm:px-5">
         <div>
           <h3 className="text-sm font-bold tracking-tight text-[var(--foreground)]">{title}</h3>
-          {description && (
-            <p className="mt-0.5 text-xs text-[var(--foreground)]/58">{description}</p>
-          )}
         </div>
         {right}
       </div>
@@ -552,9 +549,6 @@ export default function ContentTab() {
               {editMode ? "Editing" : "Read-only"}
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-[var(--foreground)]/58">
-            Manage homepage identity, section headings, academic track, and mobile dock.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -665,13 +659,6 @@ export default function ContentTab() {
                 <Icon className="mt-0.5 h-4 w-4 shrink-0" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold leading-tight">{sec.label}</p>
-                  <p
-                    className={`mt-0.5 truncate text-[10px] ${
-                      active ? "text-[var(--surface)]/70" : "text-[var(--foreground)]/48"
-                    }`}
-                  >
-                    {sec.desc}
-                  </p>
                 </div>
               </button>
             );

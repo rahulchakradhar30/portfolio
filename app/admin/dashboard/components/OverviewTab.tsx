@@ -46,9 +46,6 @@ export default function OverviewTab() {
           <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">
             Dashboard Overview
           </h2>
-          <p className="text-sm text-[var(--foreground)]/65">
-            A quick summary of live admin activity and portfolio content.
-          </p>
         </div>
       </div>
 

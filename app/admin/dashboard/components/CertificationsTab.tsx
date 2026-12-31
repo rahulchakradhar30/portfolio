@@ -178,9 +178,6 @@ export default function CertificationsTab() {
               Certifications Studio
             </div>
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">Manage Certifications</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--foreground)]/65 md:text-base">
-              Add, feature, preview, and organize all certification assets from one clean admin view.
-            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:min-w-[420px]">
@@ -232,7 +229,6 @@ export default function CertificationsTab() {
         <div className="paper-card overflow-hidden shadow-none">
           <div className="border-b-2 border-[var(--foreground)]/10 bg-[var(--surface-soft)] px-5 py-4 md:px-6">
             <h3 className="text-lg font-black tracking-tight text-[var(--foreground)]">Add Certification</h3>
-            <p className="text-sm text-[var(--foreground)]/65">Fill in the details and attach the certificate image.</p>
           </div>
 
           <div className="grid gap-4 p-5 md:grid-cols-2 md:p-6">

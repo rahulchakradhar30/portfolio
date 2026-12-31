@@ -273,9 +273,6 @@ export default function Security2FASection() {
         <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
           <ShieldCheck className="h-5 w-5 text-[var(--accent)]" /> Two-Factor Authentication
         </h3>
-        <p className="text-xs text-[var(--foreground)]/65">
-          Enable the 2FA verification methods available for your Admin account. During login, you can choose any configured enabled method.
-        </p>
       </div>
 
       {/* Alerts */}
@@ -568,7 +565,6 @@ export default function Security2FASection() {
             <div className="flex items-start justify-between border-b border-gray-100 px-5 py-4 shrink-0 bg-white">
               <div>
                 <h3 id="totp-modal-title" className="font-bold text-[#2f241b] text-base sm:text-lg">Set up Google Authenticator</h3>
-                <p className="text-xs text-gray-500">Scan QR code or enter manual key in your app</p>
               </div>
               <button
                 type="button"
@@ -669,7 +665,6 @@ export default function Security2FASection() {
             <div className="flex items-start justify-between border-b border-gray-100 px-5 py-4 shrink-0 bg-white">
               <div>
                 <h3 id="passkey-modal-title" className="font-bold text-[#2f241b] text-base sm:text-lg">Register a Passkey</h3>
-                <p className="text-xs text-gray-500">Use TouchID, FaceID, Security Key, or device lock</p>
               </div>
               <button
                 type="button"

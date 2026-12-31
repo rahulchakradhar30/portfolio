@@ -384,9 +384,6 @@ export default function ProofModeTab() {
           <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)] flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-[var(--accent)]" /> Proof Mode Management
           </h2>
-          <p className="text-sm text-[var(--foreground)]/70 mt-1">
-            Configure interactive evidence experiences, responsive scroll direction, and project detail layouts.
-          </p>
         </div>
         <button
           onClick={handleOpenCreate}
@@ -413,7 +410,6 @@ export default function ProofModeTab() {
       {/* RESPONSIVE SCROLL BEHAVIOR CONTROL PANEL */}
       <AdminCard
         title="Admin-Controlled Responsive Scroll Behavior"
-        description="Select whether registered content sections scroll Vertically (default grid) or Horizontally (swipeable row) per device breakpoint."
       >
         <div className="space-y-6 pt-2">
           {(["proofModeCards", "skills", "certifications"] as const).map((compKey) => {

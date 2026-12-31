@@ -176,9 +176,6 @@ export default function AnimationsTab() {
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">
               Hierarchical Animation Controls & Motion Blur Studio
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--foreground)]/65 md:text-base">
-              Configure Framer Motion behaviors and directional Motion Blur visual treatments at Global, Section, or Component levels.
-            </p>
           </div>
           <button
             type="button"
@@ -566,9 +563,6 @@ export default function AnimationsTab() {
             <h3 className="text-xl font-black text-[var(--foreground)] mt-2">
               Directional Motion Blur Studio
             </h3>
-            <p className="text-xs text-[var(--foreground)]/65">
-              Enable GPU-accelerated motion blur during active element movement. Resting state remains 100% sharp.
-            </p>
           </div>
 
           <div className="flex items-center gap-3 mt-4 sm:mt-0">

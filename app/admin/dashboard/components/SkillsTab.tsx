@@ -145,7 +145,6 @@ export default function SkillsTab() {
       <div className="paper-card flex items-center justify-between gap-3 p-4 shadow-none md:p-5">
         <div>
           <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">Manage Skills</h2>
-          <p className="text-sm text-[var(--foreground)]/65">Curate the skill grid and logo presets shown on the public site.</p>
         </div>
         <motion.button
           whileHover={{ scale: 1.05 }}

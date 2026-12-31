@@ -156,9 +156,6 @@ export default function GlassmorphismTab() {
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">
               Configurable Glassmorphism
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--foreground)]/65 md:text-base">
-              Overlay an admin-controlled glass surface layer over the Paper Layout foundation. Automatically derives translucent tint, highlights, and borders from active theme colors.
-            </p>
           </div>
           <button
             type="button"

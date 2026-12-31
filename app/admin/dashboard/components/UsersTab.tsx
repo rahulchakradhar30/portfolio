@@ -34,7 +34,6 @@ export default function UsersTab() {
           </div>
           <div>
             <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">Admin Users</h2>
-            <p className="text-sm text-[var(--foreground)]/65">Authorized accounts and their access state.</p>
           </div>
         </div>
       </div>

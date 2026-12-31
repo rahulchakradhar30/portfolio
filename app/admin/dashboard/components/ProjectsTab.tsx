@@ -310,7 +310,6 @@ export default function ProjectsTab() {
       <div className="paper-card flex items-center justify-between gap-3 p-4 shadow-none md:p-5">
         <div>
           <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">Manage Projects</h2>
-          <p className="text-sm text-[var(--foreground)]/65">Create, edit, and organize featured portfolio projects.</p>
         </div>
         <motion.button
           whileHover={{ scale: 1.05 }}
@@ -395,9 +394,6 @@ export default function ProjectsTab() {
                 <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#101010]">
                   Case Study Content (Optional)
                 </h3>
-                <p className="text-xs text-[#101010]/60">
-                  Powers the rich spec sheet, challenge/solution spread, highlights, and impact KPIs on the project page.
-                </p>
               </div>
               <AIAssistButton
                 task="project_case_study"

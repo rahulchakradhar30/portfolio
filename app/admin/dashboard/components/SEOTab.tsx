@@ -102,9 +102,6 @@ export default function SEOTab() {
               SEO Management Studio
             </div>
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">Search Engine Optimization</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--foreground)]/65 md:text-base">
-              Optimize metadata, social sharing cards, canonical URLs, and indexing configurations to ensure maximum search engine visibility.
-            </p>
           </div>
           <button
             type="button"

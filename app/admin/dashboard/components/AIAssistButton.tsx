@@ -168,9 +168,6 @@ export default function AIAssistButton({
                   <h3 className="text-sm font-black uppercase tracking-wider">
                     {label} — Groq AI Co-Pilot
                   </h3>
-                  <p className="text-[11px] font-medium text-white/85">
-                    Trained on your AI Brain profile and live portfolio context
-                  </p>
                 </div>
               </div>
               <button

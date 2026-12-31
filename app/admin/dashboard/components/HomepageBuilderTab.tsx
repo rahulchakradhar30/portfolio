@@ -443,9 +443,6 @@ export default function HomepageBuilderTab() {
           <h2 className="mt-2 text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-3xl">
             Section & Block Builder
           </h2>
-          <p className="mt-1 text-sm font-medium text-[var(--foreground)]/70">
-            Control homepage layout, section order, navigation links, cards, timelines, callouts, and visual blocks in real time.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -1352,9 +1349,6 @@ export default function HomepageBuilderTab() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-black text-[var(--foreground)]">Public Navbar Configuration</h3>
-              <p className="text-xs text-[var(--foreground)]/70">
-                Configure which sections show in the main header navigation, edit custom link labels, and control display sequence.
-              </p>
             </div>
 
             <button

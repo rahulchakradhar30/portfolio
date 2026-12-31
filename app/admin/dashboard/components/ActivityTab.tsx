@@ -44,7 +44,6 @@ export default function ActivityTab() {
         </div>
         <div>
           <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">Activity Logs</h2>
-          <p className="text-sm text-[var(--foreground)]/65">Recent admin events and request traces.</p>
         </div>
       </div>
 

@@ -246,9 +246,6 @@ export default function SettingsTab() {
             <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
               <Globe className="h-5 w-5 text-[var(--accent)]" /> Website Favicon & Branding
             </h3>
-            <p className="text-xs text-[var(--foreground)]/60 mt-0.5">
-              Customize the browser tab icon for your site. Normalizes PNG, JPG, WEBP, ICO, and SVG files automatically.
-            </p>
           </div>
           {content?.faviconConfig && (
             <div className="flex items-center gap-2">
@@ -469,7 +466,6 @@ export default function SettingsTab() {
             <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
               <ImageIcon className="h-5 w-5 text-[var(--accent)]" /> Media Asset Library
             </h3>
-            <p className="text-xs text-[var(--foreground)]/55">Duplicate-free secure media database. Search, view, copy URLs, and clean up files.</p>
           </div>
           <div className="relative w-full md:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

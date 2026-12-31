@@ -235,9 +235,6 @@ export default function ThemesTab() {
             <h3 className="text-xl font-black text-[var(--foreground)] mt-1">
               Select Portfolio Theme Architecture
             </h3>
-            <p className="text-xs md:text-sm text-[var(--foreground)]/70 mt-1 max-w-xl">
-              Switch between Theme 01 (Editorial Paper Layout), Theme 02 (Immersive Portfolio Room), and Theme 03 (White Pop Art Experience). Admin content and database remain 100% identical.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 bg-[var(--surface)] p-1.5 rounded-xl border border-[var(--border-thin)] shadow-sm">
@@ -292,9 +289,6 @@ export default function ThemesTab() {
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">
               Palette & Accent Tokens
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--foreground)]/65 md:text-base">
-              Customize design tokens for background, text, surface, accents, and highlights. Both Theme 01 and Theme 02 dynamically reflect your active color tokens.
-            </p>
           </div>
           <button
             type="button"
@@ -473,7 +467,6 @@ export default function ThemesTab() {
       {editingTheme && (
         <AdminCard
           title={isCreating ? "Create New Custom Theme" : `Edit Theme: ${editingTheme.name}`}
-          description="Adjust design tokens below. Changes reflect immediately in the live preview."
           actions={
             <div className="flex gap-2">
               <button

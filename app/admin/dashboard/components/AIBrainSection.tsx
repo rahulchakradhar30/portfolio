@@ -104,9 +104,6 @@ export default function AIBrainSection() {
             <h3 className="text-lg font-black text-[var(--foreground)]">
               AI Brain &amp; Writing Profile (Groq)
             </h3>
-            <p className="text-xs text-[var(--foreground)]/65">
-              Train how Admin AI writes project case studies, replies, composed emails, and SEO copy.
-            </p>
           </div>
         </div>
         {groqConfigured !== null && (

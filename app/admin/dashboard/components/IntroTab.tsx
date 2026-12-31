@@ -100,9 +100,6 @@ export default function IntroTab() {
               Cinematic Experience
             </div>
             <h2 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">Intro Configuration</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--foreground)]/65 md:text-base">
-              Customize the premium cinematic introduction that visitors see when they first arrive at your portfolio.
-            </p>
           </div>
           <div className="flex gap-3">
             <button
