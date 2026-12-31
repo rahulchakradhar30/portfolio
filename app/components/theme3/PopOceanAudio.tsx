@@ -6,8 +6,18 @@ import { Volume2, VolumeX } from "lucide-react";
 import { usePortfolioContent } from "../PortfolioContentProvider";
 
 const MUTE_STORAGE_KEY = "ocean_bgm_muted_v1";
-const SURFACE_GAIN = 0.085;
-const DEEP_GAIN = 0.34;
+const SURFACE_GAIN_DESKTOP = 0.085;
+const DEEP_GAIN_DESKTOP = 0.34;
+const SURFACE_GAIN_MOBILE = 0.24;
+const DEEP_GAIN_MOBILE = 0.72;
+
+function detectMobileSpeaker(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia?.("(pointer: coarse)").matches ||
+    window.innerWidth < 768
+  );
+}
 
 function createNoiseBuffer(
   ctx: AudioContext,
@@ -89,18 +99,28 @@ function buildOceanEngine(): OceanEngine {
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AudioCtx();
 
+  const isMobile = detectMobileSpeaker();
   const master = ctx.createGain();
   master.gain.setValueAtTime(0.0001, ctx.currentTime);
-  master.connect(ctx.destination);
 
-  // Layer 1: Deep underwater rumble (brown noise, low-pass)
+  // Soft compressor keeps mobile audio full & loud without clipping
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.setValueAtTime(isMobile ? -18 : -12, ctx.currentTime);
+  compressor.knee.setValueAtTime(20, ctx.currentTime);
+  compressor.ratio.setValueAtTime(isMobile ? 4 : 2.5, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.01, ctx.currentTime);
+  compressor.release.setValueAtTime(0.2, ctx.currentTime);
+  master.connect(compressor);
+  compressor.connect(ctx.destination);
+
+  // Layer 1: Deep underwater rumble (higher cutoff on mobile so phone speakers reproduce it)
   const brownSrc = ctx.createBufferSource();
   brownSrc.buffer = createNoiseBuffer(ctx, 6, "brown");
   brownSrc.loop = true;
 
   const brownFilter = ctx.createBiquadFilter();
   brownFilter.type = "lowpass";
-  brownFilter.frequency.setValueAtTime(145, ctx.currentTime);
+  brownFilter.frequency.setValueAtTime(isMobile ? 320 : 145, ctx.currentTime);
   brownFilter.Q.setValueAtTime(0.7, ctx.currentTime);
 
   const brownGain = ctx.createGain();
@@ -198,13 +218,14 @@ function buildOceanEngine(): OceanEngine {
       const p = Math.max(0, Math.min(1, progress));
       engine.currentDepth = p;
       const now = ctx.currentTime;
-      // Uniform, smooth increase from Hero surface (0.085) to bottom deep ocean (0.34)
-      const targetMaster = isMuted ? 0.0001 : SURFACE_GAIN + (DEEP_GAIN - SURFACE_GAIN) * p;
-      // Open bright water at surface (420Hz) -> muffled deep ocean below (155Hz)
-      const targetFilterFreq = 420 - 265 * p;
+      const surfaceG = isMobile ? SURFACE_GAIN_MOBILE : SURFACE_GAIN_DESKTOP;
+      const deepG = isMobile ? DEEP_GAIN_MOBILE : DEEP_GAIN_DESKTOP;
+      const targetMaster = isMuted ? 0.0001 : surfaceG + (deepG - surfaceG) * p;
+      // Mobile phone speakers need higher midrange cutoff (760Hz -> 310Hz) to stay clearly audible
+      const targetFilterFreq = isMobile ? 760 - 450 * p : 420 - 265 * p;
       // Subtle rumble & drone boost with depth
-      const targetBrown = 0.34 + 0.44 * p;
-      const targetDrone = 0.02 + 0.045 * p;
+      const targetBrown = isMobile ? 0.52 + 0.45 * p : 0.34 + 0.44 * p;
+      const targetDrone = isMobile ? 0.055 + 0.075 * p : 0.02 + 0.045 * p;
 
       master.gain.setTargetAtTime(targetMaster, now, 0.24);
       swellFilter.frequency.setTargetAtTime(targetFilterFreq, now, 0.28);
@@ -234,8 +255,9 @@ function buildOceanEngine(): OceanEngine {
       bp.Q.setValueAtTime(1.6, now);
 
       const gain = ctx.createGain();
+      const clickBoost = isMobile ? 1.85 : 1;
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.16 * clickBoost, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       osc.connect(bp);
@@ -252,7 +274,7 @@ function buildOceanEngine(): OceanEngine {
 
       const rg = ctx.createGain();
       rg.gain.setValueAtTime(0.0001, now + 0.018);
-      rg.gain.exponentialRampToValueAtTime(0.055, now + 0.03);
+      rg.gain.exponentialRampToValueAtTime(0.055 * clickBoost, now + 0.03);
       rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
 
       ripple.connect(rg);
