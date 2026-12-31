@@ -516,13 +516,10 @@ export function PopTypewriterText({
   const inView = useInView(ref, { once: repeatIntervalMs === 0, amount: "some" });
   const shouldStart = immediate || inView;
   const [displayedCount, setDisplayedCount] = useState(reducedMotion ? text.length : 0);
+  const shownCount = reducedMotion ? text.length : displayedCount;
 
   useEffect(() => {
-    if (reducedMotion) {
-      setDisplayedCount(text.length);
-      return;
-    }
-    if (!shouldStart) return;
+    if (reducedMotion || !shouldStart) return;
 
     let intervalId: number | undefined;
     let delayId: number | undefined;
@@ -567,8 +564,8 @@ export function PopTypewriterText({
     };
   }, [shouldStart, text, speedMs, maxDurationMs, startDelayMs, repeatIntervalMs, reducedMotion]);
 
-  const visibleText = text.slice(0, displayedCount);
-  const isDone = displayedCount >= text.length;
+  const visibleText = text.slice(0, shownCount);
+  const isDone = shownCount >= text.length;
 
   const cursorEl = !reducedMotion ? (
     <motion.span
@@ -627,13 +624,10 @@ export function PopCounter({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: "some" });
   const [display, setDisplay] = useState(reducedMotion ? value : 0);
+  const shownValue = reducedMotion ? value : display;
 
   useEffect(() => {
-    if (reducedMotion) {
-      setDisplay(value);
-      return;
-    }
-    if (!inView) return;
+    if (reducedMotion || !inView) return;
 
     const start = performance.now();
     let rafId = 0;
@@ -654,7 +648,7 @@ export function PopCounter({
 
   return (
     <span ref={ref} className={className}>
-      {display}
+      {shownValue}
       {suffix}
     </span>
   );

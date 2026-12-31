@@ -31,11 +31,16 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
 
   const brandName = content?.siteCopy?.headerBrand || content?.heroTitle || "Rahul Chakradhar";
 
-  let sectionCounter = 0;
-  const nextIndex = () => {
-    sectionCounter += 1;
-    return sectionCounter < 10 ? `0${sectionCounter}` : `${sectionCounter}`;
-  };
+  const visibleSections = initialSections.filter((s) => s.visible !== false);
+  const sectionIndexMap = new Map<string, string>();
+  let idxCounter = 0;
+  for (const s of visibleSections) {
+    if (s.id !== "hero") {
+      idxCounter += 1;
+      sectionIndexMap.set(s.id, idxCounter < 10 ? `0${idxCounter}` : `${idxCounter}`);
+    }
+  }
+  const getIndex = (id: string) => sectionIndexMap.get(id) || "01";
 
   const renderSection = (section: HomepageSectionConfig) => {
     if (section.visible === false) return null;
@@ -53,7 +58,7 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
           <SectionErrorBoundary key={section.id} sectionName="PopAbout">
             <PopAbout
               content={content}
-              sectionIndex={nextIndex()}
+              sectionIndex={getIndex(section.id)}
               reducedMotion={reducedMotion}
             />
           </SectionErrorBoundary>
@@ -64,7 +69,7 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
           <SectionErrorBoundary key={section.id} sectionName="PopRoadmap">
             <PopRoadmap
               content={content}
-              sectionIndex={nextIndex()}
+              sectionIndex={getIndex(section.id)}
               reducedMotion={reducedMotion}
             />
           </SectionErrorBoundary>
@@ -79,7 +84,7 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
           >
             <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-12">
               <SectionIndexRule
-                index={nextIndex()}
+                index={getIndex(section.id)}
                 label="Interactive Proof & Radar"
                 accent="#2457FF"
                 reducedMotion={reducedMotion}
@@ -112,28 +117,28 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
       case "experience":
         return (
           <SectionErrorBoundary key={section.id} sectionName="PopExperience">
-            <PopExperience sectionIndex={nextIndex()} reducedMotion={reducedMotion} />
+            <PopExperience sectionIndex={getIndex(section.id)} reducedMotion={reducedMotion} />
           </SectionErrorBoundary>
         );
 
       case "skills":
         return (
           <SectionErrorBoundary key={section.id} sectionName="PopSkills">
-            <PopSkills sectionIndex={nextIndex()} reducedMotion={reducedMotion} />
+            <PopSkills sectionIndex={getIndex(section.id)} reducedMotion={reducedMotion} />
           </SectionErrorBoundary>
         );
 
       case "projects":
         return (
           <SectionErrorBoundary key={section.id} sectionName="PopProjects">
-            <PopProjects sectionIndex={nextIndex()} reducedMotion={reducedMotion} />
+            <PopProjects sectionIndex={getIndex(section.id)} reducedMotion={reducedMotion} />
           </SectionErrorBoundary>
         );
 
       case "certifications":
         return (
           <SectionErrorBoundary key={section.id} sectionName="PopCertifications">
-            <PopCertifications sectionIndex={nextIndex()} reducedMotion={reducedMotion} />
+            <PopCertifications sectionIndex={getIndex(section.id)} reducedMotion={reducedMotion} />
           </SectionErrorBoundary>
         );
 
@@ -142,7 +147,7 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
           <SectionErrorBoundary key={section.id} sectionName="PopContact">
             <PopContact
               content={content}
-              sectionIndex={nextIndex()}
+              sectionIndex={getIndex(section.id)}
               reducedMotion={reducedMotion}
             />
           </SectionErrorBoundary>

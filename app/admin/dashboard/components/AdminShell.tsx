@@ -95,7 +95,18 @@ export default function AdminShell({
   children,
 }: AdminShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [desktopMode, setDesktopMode] = useState<DesktopSidebarMode>("expanded");
+  const [desktopMode, setDesktopMode] = useState<DesktopSidebarMode>(() => {
+    if (typeof window === "undefined") return "expanded";
+    try {
+      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "expanded" || saved === "collapsed" || saved === "hidden") {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return "expanded";
+  });
   const [navQuery, setNavQuery] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
@@ -129,17 +140,6 @@ export default function AdminShell({
         t.id.toLowerCase().includes(q)
     );
   }, [paletteQuery]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-      if (saved === "expanded" || saved === "collapsed" || saved === "hidden") {
-        setDesktopMode(saved);
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const updateDesktopMode = (mode: DesktopSidebarMode) => {
     setDesktopMode(mode);

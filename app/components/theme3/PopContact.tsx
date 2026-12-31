@@ -16,11 +16,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { PortfolioContent } from "@/app/lib/types";
-import { getSiteCopy } from "@/app/lib/siteCopy";
 import { POP_EASE, POP_VIEWPORT } from "./motion/transitions";
 import {
   MagneticButton,
-  PopReveal,
   PopTypewriterText,
   SectionIndexRule,
 } from "./motion/motionPrimitives";
@@ -51,14 +49,9 @@ export default function PopContact({
 
   const email = content?.email || "hello@rahulchakradhar.dev";
   const location = content?.location || "Bengaluru, Karnataka";
-  const siteCopy = getSiteCopy(content);
   const headingParts = (content?.siteCopy?.contactHeading?.trim() || "LET'S BUILD BOLD.").split(/\s+/);
   const headingLead = headingParts.length > 1 ? headingParts.slice(0, -1).join(" ") : headingParts[0];
   const headingAccent = headingParts.length > 1 ? headingParts[headingParts.length - 1] : "";
-  const introBody =
-    content?.siteCopy?.contactIntroBody?.trim() ||
-    siteCopy.contactSubtitle ||
-    "Have an ambitious AI product, full-stack platform, or creative collaboration in mind? Send a direct note below.";
 
   const socials = [
     { label: "GitHub", href: content?.github },

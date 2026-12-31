@@ -38,7 +38,9 @@ export default function SkillEvidenceModal({
   useEffect(() => {
     if (!skill) return;
     let cancelled = false;
-    setLoading(true);
+    queueMicrotask(() => {
+      if (!cancelled) setLoading(true);
+    });
     Promise.all([
       fetch("/api/admin/projects").then((r) => (r.ok ? r.json() : { projects: [] })).catch(() => ({ projects: [] })),
       fetch("/api/admin/certifications").then((r) => (r.ok ? r.json() : { certifications: [] })).catch(() => ({ certifications: [] })),

@@ -152,7 +152,6 @@ function Field({
 
 function Panel({
   title,
-  description,
   right,
   children,
 }: {

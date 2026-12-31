@@ -204,10 +204,10 @@ export function NavigationProvider({
     }
 
     lastPathRef.current = currentPath;
-    setCanGoBack(
+    const nextCanGoBack =
       stack.length > 1 ||
-        !!(document.referrer && document.referrer.includes(window.location.host))
-    );
+      !!(document.referrer && document.referrer.includes(window.location.host));
+    queueMicrotask(() => setCanGoBack(nextCanGoBack));
   }, [currentPath, restoreScrollForPath]);
 
   // Save real scroll positions continuously while user actively scrolls

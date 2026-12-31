@@ -4,7 +4,7 @@ import serverFirebaseHelpers from '@/app/lib/firebaseServer';
 export const dynamic = 'force-dynamic';
 
 function addCorsHeaders(response: NextResponse) {
-  const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL || 'https://rahulchakradhar.dev';
   response.headers.set('Access-Control-Allow-Origin', allowedOrigin);
   response.headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
   response.headers.set('Access-Control-Allow-Headers', 'Content-Type');

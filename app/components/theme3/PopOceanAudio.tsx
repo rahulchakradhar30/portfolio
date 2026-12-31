@@ -450,7 +450,7 @@ export default function PopOceanAudio() {
     if (!adminAudioEnabled && engineRef.current) {
       engineRef.current.stop();
       engineRef.current = null;
-      setPlaying(false);
+      queueMicrotask(() => setPlaying(false));
     }
   }, [adminAudioEnabled]);
 
@@ -521,7 +521,9 @@ export default function PopOceanAudio() {
     if (userMuted) return;
 
     // 1. Try forcing audio right away on load
-    ensureAndStart();
+    queueMicrotask(() => {
+      void ensureAndStart();
+    });
 
     // 2. If browser suspended autoplay, unlock on the very first user gesture anywhere
     const unlockOnGesture = () => {

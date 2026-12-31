@@ -45,8 +45,13 @@ export default function PopIntro({
       }
     }
 
-    setVisible(true);
-    setPhase("in");
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setVisible(true);
+        setPhase("in");
+      }
+    });
 
     const exitAt = Math.round(safeDuration * 0.68);
     const doneAt = safeDuration;
@@ -58,6 +63,7 @@ export default function PopIntro({
     const t2 = window.setTimeout(() => setVisible(false), doneAt);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
