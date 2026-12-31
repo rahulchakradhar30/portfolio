@@ -4,7 +4,7 @@
 
 **One Firestore CMS. Three Distinct Theme Architectures. Zero-Bloat Real-Time Craft.**
 
-[Live Site](https://rahulchakradhar.dev) · [Architecture](ARCHITECTURE.md) · [Prompt Guide](PROMPT_GUIDE.md)
+[Live Site](https://rahulchakradhar.dev) · [Architecture](docs/ARCHITECTURE.md) · [Prompt Guide](docs/PROMPT_GUIDE.md)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19.2-149ECA?style=flat-square&logo=react)
@@ -140,5 +140,5 @@ npm run dev
 ---
 
 ## Documentation Index
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Deep-dive technical layout, Firestore schema, API groups, and security model.
-- **[PROMPT_GUIDE.md](PROMPT_GUIDE.md)** — How this portfolio is prompted, structured, and safely extended.
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Deep-dive technical layout, Firestore schema, API groups, and security model.
+- **[docs/PROMPT_GUIDE.md](docs/PROMPT_GUIDE.md)** — How this portfolio is prompted, structured, and safely extended.
