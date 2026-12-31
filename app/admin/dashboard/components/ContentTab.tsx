@@ -2,8 +2,23 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  LayoutTemplate,
+  Navigation,
+  Plus,
+  Radar,
+  Save,
+  Trash2,
+  Type,
+  Upload,
+  User,
+  X,
+} from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import { DEFAULT_SITE_COPY, getSiteCopy } from "@/app/lib/siteCopy";
 import AIAssistButton from "./AIAssistButton";
@@ -22,6 +37,28 @@ import type {
   StudyRoadmapMetricType,
   StudyRoadmapStageMetric,
 } from "@/app/lib/types";
+
+type EditorSection =
+  | "identity"
+  | "about"
+  | "copy"
+  | "roadmap"
+  | "radar"
+  | "dock";
+
+const SECTIONS: {
+  id: EditorSection;
+  label: string;
+  desc: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: "identity", label: "Identity & Media", desc: "Hero, photo, resume, status", icon: User },
+  { id: "about", label: "About & Stats", desc: "Manifesto, numbers, tags", icon: Type },
+  { id: "copy", label: "Site Copy", desc: "Nav, labels, footer text", icon: LayoutTemplate },
+  { id: "roadmap", label: "Academic Track", desc: "Education stages & scores", icon: GraduationCap },
+  { id: "radar", label: "Visibility & Radar", desc: "Section toggles & picks", icon: Radar },
+  { id: "dock", label: "Dock & Outro", desc: "Mobile bar & closing CTA", icon: Navigation },
+];
 
 const DEFAULT_CONTENT_STATS = [
   { label: "Major Projects", value: "3+" },
@@ -119,7 +156,68 @@ const DEFAULT_STAGE_METRIC = (roadmapItemId: string): StudyRoadmapStageMetric =>
   value: "",
 });
 
+const inputCls =
+  "w-full rounded-lg border border-[var(--foreground)]/18 bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--foreground)]/38 transition focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/15 disabled:cursor-default disabled:bg-[var(--surface-soft)]/70 disabled:text-[var(--foreground)]/72 disabled:border-[var(--foreground)]/10";
+
+const labelCls =
+  "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--foreground)]/62";
+
+function Field({
+  label,
+  hint,
+  className = "",
+  right,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  className?: string;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--foreground)]/62">
+          {label}
+        </label>
+        {right}
+      </div>
+      {children}
+      {hint && <p className="mt-1 text-[11px] text-[var(--foreground)]/50">{hint}</p>}
+    </div>
+  );
+}
+
+function Panel({
+  title,
+  description,
+  right,
+  children,
+}: {
+  title: string;
+  description?: string;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-[var(--foreground)]/14 bg-[var(--surface)] overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--foreground)]/10 px-4 py-3.5 sm:px-5">
+        <div>
+          <h3 className="text-sm font-bold tracking-tight text-[var(--foreground)]">{title}</h3>
+          {description && (
+            <p className="mt-0.5 text-xs text-[var(--foreground)]/58">{description}</p>
+          )}
+        </div>
+        {right}
+      </div>
+      <div className="p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
+
 export default function ContentTab() {
+  const [activeSection, setActiveSection] = useState<EditorSection>("identity");
   const [content, setContent] = useState<PortfolioContent | null>(null);
   const [roadmapTagDrafts, setRoadmapTagDrafts] = useState<Record<string, string>>({});
   const [siteCopyForm, setSiteCopyForm] = useState(DEFAULT_SITE_COPY);
@@ -131,30 +229,46 @@ export default function ContentTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const showNotice = (type: "ok" | "err", text: string) => {
+    setNotice({ type, text });
+    if (type === "ok") {
+      setTimeout(() => setNotice((n) => (n?.text === text ? null : n)), 3500);
+    }
+  };
 
   const normalizeRadarConfig = (input?: Partial<RadarConfig> | null): RadarConfig => ({
     enabledKinds:
       Array.isArray(input?.enabledKinds) && input!.enabledKinds.length > 0
         ? input!.enabledKinds.filter(
-          (kind): kind is RadarKind => kind === "skill" || kind === "project" || kind === "certification"
-        )
+            (kind): kind is RadarKind =>
+              kind === "skill" || kind === "project" || kind === "certification"
+          )
         : DEFAULT_RADAR_CONFIG.enabledKinds,
     skillIds: Array.isArray(input?.skillIds) ? input!.skillIds.filter(Boolean) : [],
     projectIds: Array.isArray(input?.projectIds) ? input!.projectIds.filter(Boolean) : [],
-    certificationIds: Array.isArray(input?.certificationIds) ? input!.certificationIds.filter(Boolean) : [],
+    certificationIds: Array.isArray(input?.certificationIds)
+      ? input!.certificationIds.filter(Boolean)
+      : [],
     maxSkills: Math.min(12, Math.max(1, Number(input?.maxSkills) || DEFAULT_RADAR_CONFIG.maxSkills)),
-    maxProjects: Math.min(12, Math.max(1, Number(input?.maxProjects) || DEFAULT_RADAR_CONFIG.maxProjects)),
-    maxCertifications: Math.min(12, Math.max(1, Number(input?.maxCertifications) || DEFAULT_RADAR_CONFIG.maxCertifications)),
+    maxProjects: Math.min(
+      12,
+      Math.max(1, Number(input?.maxProjects) || DEFAULT_RADAR_CONFIG.maxProjects)
+    ),
+    maxCertifications: Math.min(
+      12,
+      Math.max(1, Number(input?.maxCertifications) || DEFAULT_RADAR_CONFIG.maxCertifications)
+    ),
   });
 
   const normalizeStudyRoadmap = (input?: StudyRoadmapItem[] | null): StudyRoadmapItem[] => {
     if (!Array.isArray(input) || input.length === 0) return DEFAULT_STUDY_ROADMAP;
-
     const mapped = input
       .map((item, index) => {
-        if (!item) return null;
-        if (!item.stage || !item.institution || !item.period || !item.description) return null;
-
+        if (!item || !item.stage || !item.institution || !item.period || !item.description) {
+          return null;
+        }
         return {
           id: item.id || `roadmap-${index + 1}`,
           stage: item.stage,
@@ -166,11 +280,12 @@ export default function ContentTab() {
         };
       })
       .filter((item): item is StudyRoadmapItem => Boolean(item));
-
     return mapped.length > 0 ? mapped : DEFAULT_STUDY_ROADMAP;
   };
 
-  const normalizeSectionVisibility = (input?: Partial<SectionVisibility> | null): SectionVisibility => ({
+  const normalizeSectionVisibility = (
+    input?: Partial<SectionVisibility> | null
+  ): SectionVisibility => ({
     hero: input?.hero !== false,
     about: input?.about !== false,
     roadmap: input?.roadmap !== false,
@@ -186,7 +301,6 @@ export default function ContentTab() {
     metrics: unknown
   ): StudyRoadmapStageMetric[] => {
     const defaults = roadmapItems.map((item) => DEFAULT_STAGE_METRIC(item.id));
-
     if (metrics && typeof metrics === "object" && !Array.isArray(metrics)) {
       const legacy = metrics as {
         showCgpa?: boolean;
@@ -197,7 +311,6 @@ export default function ContentTab() {
         marksValue?: string;
       };
       const intermediateId = roadmapItems[2]?.id || roadmapItems[0]?.id;
-
       return defaults.map((entry) => {
         if (entry.roadmapItemId !== intermediateId) return entry;
         if (legacy.showCgpa && legacy.cgpaValue) {
@@ -221,7 +334,6 @@ export default function ContentTab() {
         return entry;
       });
     }
-
     if (!Array.isArray(metrics)) return defaults;
 
     const byId = new Map<string, StudyRoadmapStageMetric>();
@@ -229,16 +341,14 @@ export default function ContentTab() {
       if (!item || typeof item !== "object") continue;
       const value = item as Partial<StudyRoadmapStageMetric>;
       if (!value.roadmapItemId) continue;
-
       const metricType: StudyRoadmapMetricType =
         value.metricType === "cgpa" ||
-          value.metricType === "ccpa" ||
-          value.metricType === "percentage" ||
-          value.metricType === "marks" ||
-          value.metricType === "custom"
+        value.metricType === "ccpa" ||
+        value.metricType === "percentage" ||
+        value.metricType === "marks" ||
+        value.metricType === "custom"
           ? value.metricType
           : "percentage";
-
       byId.set(value.roadmapItemId, {
         roadmapItemId: value.roadmapItemId,
         enabled: Boolean(value.enabled),
@@ -247,14 +357,10 @@ export default function ContentTab() {
         value: value.value?.trim() || "",
       });
     }
-
     return roadmapItems.map((item) => byId.get(item.id) || DEFAULT_STAGE_METRIC(item.id));
   };
 
-  const updateSiteCopyField = <K extends keyof SiteCopy>(
-    key: K,
-    value: SiteCopy[K]
-  ) => {
+  const updateSiteCopyField = <K extends keyof SiteCopy>(key: K, value: SiteCopy[K]) => {
     setSiteCopyForm((prev: SiteCopy) => ({ ...prev, [key]: value }));
   };
 
@@ -269,11 +375,11 @@ export default function ContentTab() {
 
       if (skillsRes.success) setAvailableSkills((skillsRes.skills as Skill[]) || []);
       if (projectsRes.success) setAvailableProjects((projectsRes.projects as Project[]) || []);
-      if (certsRes.success) setAvailableCertifications((certsRes.certifications as Certification[]) || []);
+      if (certsRes.success)
+        setAvailableCertifications((certsRes.certifications as Certification[]) || []);
 
       if (res.success && res.content) {
         const normalizedRoadmap = normalizeStudyRoadmap(res.content.studyRoadmap);
-
         setContent({
           ...res.content,
           instagram: res.content.instagram || "",
@@ -282,7 +388,10 @@ export default function ContentTab() {
           studyRoadmapEnabled: res.content.studyRoadmapEnabled !== false,
           allowRoadmapExtension: Boolean(res.content.allowRoadmapExtension),
           studyRoadmap: normalizedRoadmap,
-          studyRoadmapMetrics: normalizeStageMetrics(normalizedRoadmap, res.content.studyRoadmapMetrics),
+          studyRoadmapMetrics: normalizeStageMetrics(
+            normalizedRoadmap,
+            res.content.studyRoadmapMetrics
+          ),
           sectionVisibility: normalizeSectionVisibility(res.content.sectionVisibility),
           aboutStats:
             Array.isArray(res.content.aboutStats) && res.content.aboutStats.length > 0
@@ -299,6 +408,7 @@ export default function ContentTab() {
       }
     } catch (error) {
       console.error("Error loading content:", error);
+      showNotice("err", "Could not load portfolio content.");
     } finally {
       setLoading(false);
     }
@@ -309,12 +419,9 @@ export default function ContentTab() {
   }, [loadContent]);
 
   const handleSave = async () => {
-    if (!content) {
-      alert("No content to save");
-      return;
-    }
-
+    if (!content) return;
     setSaving(true);
+    setNotice(null);
     try {
       const res = await adminAPI.updatePortfolioContent({
         ...(content as unknown as Record<string, unknown>),
@@ -322,14 +429,14 @@ export default function ContentTab() {
         radarConfig: radarConfigForm,
       });
       if (res.success) {
-        alert("Content updated successfully!");
+        showNotice("ok", "Changes published to your portfolio.");
         setEditMode(false);
       } else {
-        alert("Failed to save content");
+        showNotice("err", "Failed to save content. Please try again.");
       }
     } catch (error) {
       console.error("Error saving content:", error);
-      alert("Error saving content");
+      showNotice("err", "Error saving content.");
     } finally {
       setSaving(false);
     }
@@ -344,13 +451,12 @@ export default function ContentTab() {
 
     if (field === "resumeUrl") {
       if (file.type !== "application/pdf") {
-        alert("Resume must be a PDF file");
+        showNotice("err", "Resume must be a PDF file.");
         e.target.value = "";
         return;
       }
-
       if (file.size > 10 * 1024 * 1024) {
-        alert("Resume file size must be 10MB or less");
+        showNotice("err", "Resume file size must be 10MB or less.");
         e.target.value = "";
         return;
       }
@@ -358,808 +464,1010 @@ export default function ContentTab() {
 
     setUploading(true);
     try {
-      const res = field === "resumeUrl" ? await adminAPI.uploadResumePdf(file) : await adminAPI.uploadToCloudinary(file);
+      const res =
+        field === "resumeUrl"
+          ? await adminAPI.uploadResumePdf(file)
+          : await adminAPI.uploadToCloudinary(file);
       if (res.success) {
-        const uploadedUrl = field === "resumeUrl"
-          ? (res as { resumeUrl?: string; fileUrl?: string; imageUrl?: string }).resumeUrl ||
-            (res as { resumeUrl?: string; fileUrl?: string; imageUrl?: string }).fileUrl ||
-            (res as { resumeUrl?: string; fileUrl?: string; imageUrl?: string }).imageUrl
-          : (res as { fileUrl?: string; imageUrl?: string }).fileUrl || (res as { fileUrl?: string; imageUrl?: string }).imageUrl;
-        const uploadedContent = (res as { content?: PortfolioContent }).content;
-        if (uploadedContent) {
-          setContent(uploadedContent);
+        const payload = res as {
+          resumeUrl?: string;
+          fileUrl?: string;
+          imageUrl?: string;
+          content?: PortfolioContent;
+        };
+        const uploadedUrl =
+          field === "resumeUrl"
+            ? payload.resumeUrl || payload.fileUrl || payload.imageUrl
+            : payload.fileUrl || payload.imageUrl;
+        if (payload.content) {
+          setContent(payload.content);
         } else {
           setContent({ ...content, [field]: uploadedUrl });
         }
-        if (field === "resumeUrl") {
-          alert("Resume PDF uploaded successfully and saved as the active resume.");
-        } else {
-          alert(`${field === "bannerImage" ? "Banner" : "Profile"} image uploaded to Cloudinary successfully!`);
-        }
+        showNotice(
+          "ok",
+          field === "resumeUrl"
+            ? "Resume PDF uploaded and set as active."
+            : `${field === "bannerImage" ? "Banner" : "Profile"} image uploaded.`
+        );
       } else {
-        alert(field === "resumeUrl" ? "Failed to upload resume PDF" : "Failed to upload image");
+        showNotice("err", "Upload failed. Check file format and try again.");
       }
-    } catch (error) {
-      console.error("Upload error:", error);
-      alert(field === "resumeUrl" ? "Error uploading resume PDF" : "Error uploading image");
+    } catch {
+      showNotice("err", "Upload error occurred.");
     } finally {
       e.target.value = "";
       setUploading(false);
     }
   };
 
-  if (loading) return <div className="text-center text-gray-500">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-16 animate-pulse rounded-xl border border-[var(--foreground)]/10 bg-[var(--surface-soft)]" />
+        <div className="h-72 animate-pulse rounded-xl border border-[var(--foreground)]/10 bg-[var(--surface-soft)]" />
+      </div>
+    );
+  }
+
+  const patchContent = (patch: Partial<PortfolioContent>) => {
+    if (!content) return;
+    setContent({ ...content, ...patch });
+  };
+
+  const extendedContent = content as
+    | (PortfolioContent & {
+        heroTagline?: string;
+        bannerImage?: string;
+        profileImage?: string;
+        resumeUrl?: string;
+      })
+    | null;
+
+  const dockConfig: MobileDockConfig = {
+    enabled: content?.mobileDockConfig?.enabled !== false,
+    items: DEFAULT_MOBILE_DOCK_ITEMS.map((def) => {
+      const found = content?.mobileDockConfig?.items?.find((i) => i.id === def.id);
+      return found ? { ...def, ...found } : def;
+    }),
+  };
+  const visibleDockCount = dockConfig.items.filter((i) => i.visible).length;
 
   return (
-    <div className="space-y-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="paper-card p-8 shadow-none"
-      >
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">Homepage Content</h2>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            onClick={() => setEditMode(!editMode)}
-            className="paper-button-primary flex items-center gap-2 px-4 py-2"
-          >
-            <Edit2 className="w-5 h-5" />
-            {editMode ? "Cancel" : "Edit"}
-          </motion.button>
+    <div className="mx-auto max-w-6xl space-y-5">
+      {/* Studio Top Toolbar */}
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--foreground)]/14 bg-[var(--surface)] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--foreground)] sm:text-xl">
+              Content Copy
+            </h2>
+            <span
+              className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                editMode
+                  ? "border-amber-400/70 bg-amber-50 text-amber-800"
+                  : "border-[var(--foreground)]/15 bg-[var(--surface-soft)] text-[var(--foreground)]/60"
+              }`}
+            >
+              {editMode ? "Editing" : "Read-only"}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-[var(--foreground)]/58">
+            Manage homepage identity, section headings, academic track, and mobile dock.
+          </p>
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-[var(--foreground)]/75 mb-2">Hero Title</label>
-            <input
-              type="text"
-              value={content?.heroTitle || ""}
-              onChange={(e) => setContent({ ...(content as PortfolioContent), heroTitle: e.target.value })}
-              disabled={!editMode}
-              className="w-full rounded-lg border-2 border-[#7a5f47]/15 bg-white px-4 py-3 text-[#2f241b] placeholder-[#b29579] transition focus:border-[#8d6b4e] focus:outline-none focus:ring-2 focus:ring-[#c4a884]/20 disabled:border-[#eadbbf] disabled:bg-[#f7efe4] disabled:text-[#6a5846]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[var(--foreground)]/75 mb-2">Hero Subtitle</label>
-            <input
-              type="text"
-              value={content?.heroSubtitle || ""}
-              onChange={(e) => setContent({ ...(content as PortfolioContent), heroSubtitle: e.target.value })}
-              disabled={!editMode}
-              className="w-full rounded-lg border-2 border-[#7a5f47]/15 bg-white px-4 py-3 text-[#2f241b] placeholder-[#b29579] transition focus:border-[#8d6b4e] focus:outline-none focus:ring-2 focus:ring-[#c4a884]/20 disabled:border-[#eadbbf] disabled:bg-[#f7efe4] disabled:text-[#6a5846]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[var(--foreground)]/75 mb-2">Hero Tagline</label>
-            <input
-              type="text"
-              value={(content as PortfolioContent & { heroTagline?: string })?.heroTagline || ""}
-              onChange={(e) => setContent({ ...(content as PortfolioContent), heroTagline: e.target.value })}
-              disabled={!editMode}
-              className="w-full rounded-lg border-2 border-[#7a5f47]/15 bg-white px-4 py-3 text-[#2f241b] placeholder-[#b29579] transition focus:border-[#8d6b4e] focus:outline-none focus:ring-2 focus:ring-[#c4a884]/20 disabled:border-[#eadbbf] disabled:bg-[#f7efe4] disabled:text-[#6a5846]"
-            />
-          </div>
-
-          {editMode && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Hero Banner Image</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleContentImageUpload(e, "bannerImage")}
-                  disabled={uploading}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg"
-                />
-                {uploading && <span className="text-sm text-gray-500">Uploading...</span>}
-              </div>
-              {(content as PortfolioContent & { bannerImage?: string })?.bannerImage && (
-                <div className="mt-2">
-                  <Image
-                    src={(content as PortfolioContent & { bannerImage?: string })?.bannerImage || ""}
-                    alt="Banner Preview"
-                    width={800}
-                    height={128}
-                    className="w-full h-32 object-cover rounded-lg"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Profile Image (Hero Ring)</label>
-            <p className="mb-3 text-xs text-gray-500">Shown in the circular frame on the right side of the hero section.</p>
-
-            {(content as PortfolioContent & { profileImage?: string })?.profileImage ? (
-              <div className="mb-3">
-                <Image
-                  src={(content as PortfolioContent & { profileImage?: string })?.profileImage || ""}
-                  alt="Profile Preview"
-                  width={128}
-                  height={128}
-                  className="h-32 w-32 rounded-full border-4 border-[#d8cab9] object-cover"
-                />
-              </div>
-            ) : (
-              <div className="mb-3 flex h-32 w-32 items-center justify-center rounded-full border-2 border-dashed border-gray-300 bg-gray-50 text-xs text-gray-500">
-                No profile image
-              </div>
-            )}
-
-            {editMode ? (
-              <>
-                <input
-                  type="url"
-                  value={(content as PortfolioContent & { profileImage?: string })?.profileImage || ""}
-                  onChange={(e) => setContent({ ...(content as PortfolioContent), profileImage: e.target.value })}
-                  placeholder="Paste profile image URL or upload below"
-                  className="mb-2 w-full rounded-lg border-2 border-[#7a5f47]/15 bg-white px-4 py-2 text-[#2f241b] placeholder-[#b29579] transition focus:border-[#8d6b4e] focus:outline-none focus:ring-2 focus:ring-[#c4a884]/20"
-                />
-
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleContentImageUpload(e, "profileImage")}
-                    disabled={uploading}
-                    className="flex-1 rounded-lg border border-gray-300 px-4 py-2"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setContent({ ...(content as PortfolioContent), profileImage: "" })}
-                    disabled={!(content as PortfolioContent & { profileImage?: string })?.profileImage}
-                    className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Remove Image
-                  </button>
-                </div>
-                {uploading && <span className="mt-2 block text-sm text-gray-500">Uploading...</span>}
-              </>
-            ) : (
-              <p className="text-xs text-gray-500">Enable Edit mode to add, change, or remove the profile image.</p>
-            )}
-          </div>
-
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <label className="block text-sm font-medium text-gray-700">About Text</label>
-              {editMode && (
-                <AIAssistButton
-                  task="content"
-                  label="AI About Copy"
-                  compact
-                  placeholder="Write an authentic About manifesto highlighting my engineering focus..."
-                  context={{ field: "About Manifesto" }}
-                  currentText={content?.aboutText || ""}
-                  onReplace={(val) =>
-                    setContent({ ...(content as PortfolioContent), aboutText: val })
-                  }
-                />
-              )}
-            </div>
-            <textarea
-              rows={4}
-              value={content?.aboutText || ""}
-              onChange={(e) => setContent({ ...(content as PortfolioContent), aboutText: e.target.value })}
-              disabled={!editMode}
-              className="w-full resize-none rounded-lg border-2 border-[#7a5f47]/15 bg-white px-4 py-3 text-[#2f241b] placeholder-[#b29579] transition focus:border-[#8d6b4e] focus:outline-none focus:ring-2 focus:ring-[#c4a884]/20 disabled:border-[#eadbbf] disabled:bg-[#f7efe4] disabled:text-[#6a5846]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Resume PDF</label>
-            <p className="mb-3 text-xs text-gray-500">This controls the Resume button in Hero. Upload a PDF or paste a hosted file URL.</p>
-
-            {(content as PortfolioContent & { resumeUrl?: string })?.resumeUrl ? (
-              <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                Resume available
-              </div>
-            ) : (
-              <div className="mb-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-xs text-gray-500">
-                No resume uploaded
-              </div>
-            )}
-
-            {editMode ? (
-              <>
-                <input
-                  type="url"
-                  value={(content as PortfolioContent & { resumeUrl?: string })?.resumeUrl || ""}
-                  onChange={(e) => setContent({ ...(content as PortfolioContent), resumeUrl: e.target.value })}
-                  placeholder="Direct PDF URL"
-                  className="mb-2 w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black placeholder-gray-400 transition focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-200"
-                />
-
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    onChange={(e) => handleContentImageUpload(e, "resumeUrl")}
-                    disabled={uploading}
-                    className="flex-1 rounded-lg border border-gray-300 px-4 py-2"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setContent({ ...(content as PortfolioContent), resumeUrl: "" })}
-                    disabled={!(content as PortfolioContent & { resumeUrl?: string })?.resumeUrl}
-                    className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Remove Resume
-                  </button>
-                </div>
-                {uploading && <span className="mt-2 block text-sm text-gray-500">Uploading...</span>}
-              </>
-            ) : (
-              <p className="text-xs text-gray-500">Enable Edit mode to upload or replace resume.</p>
-            )}
-
-            {(content as PortfolioContent & { resumeUrl?: string })?.resumeUrl && (
-              <a
-                href={(content as PortfolioContent & { resumeUrl?: string })?.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex rounded-lg border border-[#c4a884] px-3 py-2 text-sm font-semibold text-[#8d6b4e] hover:bg-[#f7efe4]"
+        <div className="flex items-center gap-2 shrink-0">
+          {editMode ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditMode(false);
+                  loadContent();
+                }}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--foreground)]/18 bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-soft)] disabled:opacity-50"
               >
-                Open Resume
-              </a>
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-92 disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditMode(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--foreground)] px-4 py-2 text-xs font-bold text-[var(--surface)] hover:opacity-90"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Content
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Inline Toast Notice */}
+      {notice && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs font-semibold ${
+            notice.type === "ok"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+              : "border-rose-300 bg-rose-50 text-rose-800"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {notice.type === "ok" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            ) : (
+              <X className="h-4 w-4 shrink-0" />
             )}
-          </div>
+            {notice.text}
+          </span>
+          <button type="button" onClick={() => setNotice(null)} className="opacity-70 hover:opacity-100">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
-          <div className="space-y-3 rounded-xl border border-gray-200 p-4">
-            <div className="mb-1 flex items-center justify-between gap-3">
-              <label className="block text-sm font-semibold text-gray-700">Homepage Copy Controls</label>
-              <span className="text-xs text-gray-500">Grouped for mobile editing</span>
-            </div>
+      {/* Main Split Workspace: Left Section Rail (PC) / Scrollable Pills (Mobile) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[230px_1fr] lg:items-start">
+        {/* Mobile Horizontal Section Switcher */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+          {SECTIONS.map((sec) => {
+            const Icon = sec.icon;
+            const active = activeSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setActiveSection(sec.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  active
+                    ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--surface)]"
+                    : "border-[var(--foreground)]/14 bg-[var(--surface)] text-[var(--foreground)]/72"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {sec.label}
+              </button>
+            );
+          })}
+        </div>
 
-            <details open className="rounded-lg border border-gray-200 bg-gray-50/70">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gray-800">Header & Navigation</summary>
-              <div className="grid grid-cols-1 gap-3 p-4 pt-0 md:grid-cols-3">
-                <input type="text" value={siteCopyForm.headerBrand} onChange={(e) => updateSiteCopyField("headerBrand", e.target.value)} disabled={!editMode} placeholder="Header Brand" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.headerHireCta} onChange={(e) => updateSiteCopyField("headerHireCta", e.target.value)} disabled={!editMode} placeholder="Header CTA" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navHome} onChange={(e) => updateSiteCopyField("navHome", e.target.value)} disabled={!editMode} placeholder="Nav Home" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navAbout} onChange={(e) => updateSiteCopyField("navAbout", e.target.value)} disabled={!editMode} placeholder="Nav About" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navAcademic} onChange={(e) => updateSiteCopyField("navAcademic", e.target.value)} disabled={!editMode} placeholder="Nav Academic" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navRadar} onChange={(e) => updateSiteCopyField("navRadar", e.target.value)} disabled={!editMode} placeholder="Nav Radar" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navSkills} onChange={(e) => updateSiteCopyField("navSkills", e.target.value)} disabled={!editMode} placeholder="Nav Skills" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navProjects} onChange={(e) => updateSiteCopyField("navProjects", e.target.value)} disabled={!editMode} placeholder="Nav Projects" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navHire} onChange={(e) => updateSiteCopyField("navHire", e.target.value)} disabled={!editMode} placeholder="Nav Hire" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.navContact} onChange={(e) => updateSiteCopyField("navContact", e.target.value)} disabled={!editMode} placeholder="Nav Contact" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-              </div>
-            </details>
+        {/* Desktop Sticky Section Rail */}
+        <nav
+          aria-label="Content Sections"
+          className="hidden lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-1 rounded-xl border border-[var(--foreground)]/14 bg-[var(--surface)] p-2"
+        >
+          {SECTIONS.map((sec) => {
+            const Icon = sec.icon;
+            const active = activeSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setActiveSection(sec.id)}
+                className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
+                  active
+                    ? "bg-[var(--foreground)] text-[var(--surface)]"
+                    : "text-[var(--foreground)]/75 hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold leading-tight">{sec.label}</p>
+                  <p
+                    className={`mt-0.5 truncate text-[10px] ${
+                      active ? "text-[var(--surface)]/70" : "text-[var(--foreground)]/48"
+                    }`}
+                  >
+                    {sec.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </nav>
 
-            <details className="rounded-lg border border-gray-200 bg-gray-50/70">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gray-800">Hero</summary>
-              <div className="grid grid-cols-1 gap-3 p-4 pt-0 md:grid-cols-2">
-                <input type="text" value={siteCopyForm.heroBadge} onChange={(e) => updateSiteCopyField("heroBadge", e.target.value)} disabled={!editMode} placeholder="Hero Badge" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.heroEditorialBadge} onChange={(e) => updateSiteCopyField("heroEditorialBadge", e.target.value)} disabled={!editMode} placeholder="Hero Secondary Badge" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.heroCTA1} onChange={(e) => updateSiteCopyField("heroCTA1", e.target.value)} disabled={!editMode} placeholder="Hero CTA 1" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.heroCTA2} onChange={(e) => updateSiteCopyField("heroCTA2", e.target.value)} disabled={!editMode} placeholder="Hero CTA 2" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.heroCurrentFocusLabel} onChange={(e) => updateSiteCopyField("heroCurrentFocusLabel", e.target.value)} disabled={!editMode} placeholder="Hero Focus Label" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <textarea rows={2} value={siteCopyForm.heroCurrentFocusText} onChange={(e) => updateSiteCopyField("heroCurrentFocusText", e.target.value)} disabled={!editMode} placeholder="Hero focus text" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <div className="rounded-lg border border-gray-200 bg-white p-3 md:col-span-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <label className="text-sm font-semibold text-gray-700">Hero Spotlights</label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateSiteCopyField("heroSpotlights", [
-                          ...siteCopyForm.heroSpotlights,
-                          { title: "New Spotlight", copy: "" },
-                        ])
-                      }
+        {/* Active Section Workspace */}
+        <div className="min-w-0 space-y-5">
+          {/* ══════════ 1. IDENTITY & MEDIA ══════════ */}
+          {activeSection === "identity" && (
+            <>
+              <Panel title="Hero Identity" description="Primary headline and intro shown above the fold.">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label="Hero Title" className="sm:col-span-2">
+                    <input
+                      type="text"
+                      value={content?.heroTitle || ""}
+                      onChange={(e) => patchContent({ heroTitle: e.target.value })}
                       disabled={!editMode}
-                      className="inline-flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Spotlight
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {siteCopyForm.heroSpotlights.map((spotlight, index) => (
-                      <div key={`hero-spotlight-${index}`} className="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 p-2 md:grid-cols-[1fr_2fr_auto]">
-                        <input
-                          type="text"
-                          value={spotlight.title}
-                          disabled={!editMode}
-                          onChange={(e) => {
-                            const next = [...siteCopyForm.heroSpotlights];
-                            next[index] = { ...next[index], title: e.target.value };
-                            updateSiteCopyField("heroSpotlights", next);
-                          }}
-                          placeholder="Spotlight title"
-                          className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black"
-                        />
-                        <input
-                          type="text"
-                          value={spotlight.copy}
-                          disabled={!editMode}
-                          onChange={(e) => {
-                            const next = [...siteCopyForm.heroSpotlights];
-                            next[index] = { ...next[index], copy: e.target.value };
-                            updateSiteCopyField("heroSpotlights", next);
-                          }}
-                          placeholder="Spotlight description"
-                          className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => updateSiteCopyField("heroSpotlights", siteCopyForm.heroSpotlights.filter((_, idx) => idx !== index))}
-                          disabled={!editMode || siteCopyForm.heroSpotlights.length <= 1}
-                          className="rounded-md border border-red-300 px-2 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
-                        >
-                          Remove
-                        </button>
-                      </div>
+                      placeholder="Your name or headline"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Hero Subtitle">
+                    <input
+                      type="text"
+                      value={content?.heroSubtitle || ""}
+                      onChange={(e) => patchContent({ heroSubtitle: e.target.value })}
+                      disabled={!editMode}
+                      placeholder="e.g., AI/ML Engineer • Full Stack Developer"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Hero Tagline">
+                    <input
+                      type="text"
+                      value={extendedContent?.heroTagline || ""}
+                      onChange={(e) => patchContent({ heroTagline: e.target.value } as Partial<PortfolioContent>)}
+                      disabled={!editMode}
+                      placeholder="Short positioning line"
+                      className={inputCls}
+                    />
+                  </Field>
+                </div>
+              </Panel>
+
+              <Panel
+                title="Availability Status"
+                description="Shown in the Hero badge and About dossier."
+                right={
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--foreground)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={content?.availabilityEnabled !== false}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ availabilityEnabled: e.target.checked })}
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                    Visible
+                  </label>
+                }
+              >
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    value={content?.availabilityStatus || ""}
+                    disabled={!editMode}
+                    onChange={(e) => patchContent({ availabilityStatus: e.target.value })}
+                    placeholder="Open for Select Work"
+                    className={inputCls}
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      "Open to Work",
+                      "Open for Select Work",
+                      "Available for Freelance",
+                      "Open for Internships",
+                      "Currently Busy",
+                    ].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        disabled={!editMode}
+                        onClick={() => patchContent({ availabilityStatus: preset })}
+                        className="rounded-md border border-[var(--foreground)]/15 bg-[var(--surface-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--foreground)]/80 hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50"
+                      >
+                        {preset}
+                      </button>
                     ))}
                   </div>
                 </div>
-              </div>
-            </details>
+              </Panel>
 
-            <details className="rounded-lg border border-gray-200 bg-gray-50/70">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gray-800">About</summary>
-              <div className="grid grid-cols-1 gap-3 p-4 pt-0 md:grid-cols-2">
-                <input type="text" value={siteCopyForm.aboutBadge} onChange={(e) => updateSiteCopyField("aboutBadge", e.target.value)} disabled={!editMode} placeholder="About Badge" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.aboutHeading} onChange={(e) => updateSiteCopyField("aboutHeading", e.target.value)} disabled={!editMode} placeholder="About Heading" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.aboutShortTitle} onChange={(e) => updateSiteCopyField("aboutShortTitle", e.target.value)} disabled={!editMode} placeholder="About Short Title" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.aboutShortCopy} onChange={(e) => updateSiteCopyField("aboutShortCopy", e.target.value)} disabled={!editMode} placeholder="About Short Copy" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <textarea rows={3} value={siteCopyForm.aboutBody1} onChange={(e) => updateSiteCopyField("aboutBody1", e.target.value)} disabled={!editMode} placeholder="About primary paragraph" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <textarea rows={4} value={siteCopyForm.aboutBody2} onChange={(e) => updateSiteCopyField("aboutBody2", e.target.value)} disabled={!editMode} placeholder="About secondary paragraph" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <textarea rows={2} value={siteCopyForm.aboutFooter} onChange={(e) => updateSiteCopyField("aboutFooter", e.target.value)} disabled={!editMode} placeholder="About footer note" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <div className="rounded-lg border border-gray-200 bg-white p-3 md:col-span-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <label className="text-sm font-semibold text-gray-700">About Highlight Tags</label>
-                    <button
-                      type="button"
-                      onClick={() => updateSiteCopyField("aboutTags", [...siteCopyForm.aboutTags, "New Tag"])}
-                      disabled={!editMode}
-                      className="inline-flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Tag
-                    </button>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Panel title="Profile Portrait" description="Displayed in the hero frame.">
+                  <div className="flex items-center gap-4">
+                    {extendedContent?.profileImage ? (
+                      <Image
+                        src={extendedContent.profileImage}
+                        alt="Profile Preview"
+                        width={76}
+                        height={76}
+                        className="h-[76px] w-[76px] shrink-0 rounded-full border border-[var(--foreground)]/20 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--foreground)]/25 bg-[var(--surface-soft)] text-[10px] font-medium text-[var(--foreground)]/45">
+                        No image
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <input
+                        type="url"
+                        value={extendedContent?.profileImage || ""}
+                        onChange={(e) =>
+                          patchContent({ profileImage: e.target.value } as Partial<PortfolioContent>)
+                        }
+                        disabled={!editMode}
+                        placeholder="Paste image URL..."
+                        className={inputCls}
+                      />
+                      {editMode && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--foreground)]/18 bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--surface)]">
+                            <Upload className="h-3.5 w-3.5" />
+                            {uploading ? "Uploading..." : "Upload"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploading}
+                              onChange={(e) => handleContentImageUpload(e, "profileImage")}
+                              className="hidden"
+                            />
+                          </label>
+                          {extendedContent?.profileImage && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                patchContent({ profileImage: "" } as Partial<PortfolioContent>)
+                              }
+                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="space-y-2">
+                </Panel>
+
+                <Panel title="Resume PDF" description="Powers the Resume CTA in Hero (max 10MB).">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--foreground)]/12 bg-[var(--surface-soft)] px-3 py-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--foreground)]">
+                        <FileText className="h-4 w-4 text-[var(--accent)]" />
+                        {extendedContent?.resumeUrl ? "Active PDF attached" : "No resume uploaded"}
+                      </span>
+                      {extendedContent?.resumeUrl && (
+                        <a
+                          href={extendedContent.resumeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline"
+                        >
+                          Open <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                    <input
+                      type="url"
+                      value={extendedContent?.resumeUrl || ""}
+                      onChange={(e) =>
+                        patchContent({ resumeUrl: e.target.value } as Partial<PortfolioContent>)
+                      }
+                      disabled={!editMode}
+                      placeholder="Direct PDF URL..."
+                      className={inputCls}
+                    />
+                    {editMode && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--foreground)]/18 bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--surface)]">
+                          <Upload className="h-3.5 w-3.5" />
+                          {uploading ? "Uploading..." : "Upload PDF"}
+                          <input
+                            type="file"
+                            accept="application/pdf"
+                            disabled={uploading}
+                            onChange={(e) => handleContentImageUpload(e, "resumeUrl")}
+                            className="hidden"
+                          />
+                        </label>
+                        {extendedContent?.resumeUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              patchContent({ resumeUrl: "" } as Partial<PortfolioContent>)
+                            }
+                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </Panel>
+              </div>
+
+              {editMode && (
+                <Panel title="Hero Banner Image" description="Optional wide background banner asset.">
+                  <div className="space-y-3">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--foreground)]/18 bg-[var(--surface-soft)] px-3.5 py-2 text-xs font-semibold hover:bg-[var(--surface)]">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploading ? "Uploading..." : "Upload Banner Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploading}
+                        onChange={(e) => handleContentImageUpload(e, "bannerImage")}
+                        className="hidden"
+                      />
+                    </label>
+                    {extendedContent?.bannerImage && (
+                      <Image
+                        src={extendedContent.bannerImage}
+                        alt="Banner Preview"
+                        width={900}
+                        height={140}
+                        className="h-32 w-full rounded-lg border border-[var(--foreground)]/12 object-cover"
+                      />
+                    )}
+                  </div>
+                </Panel>
+              )}
+            </>
+          )}
+
+          {/* ══════════ 2. ABOUT & STATS ══════════ */}
+          {activeSection === "about" && (
+            <>
+              <Panel
+                title="About Manifesto"
+                description="Core bio paragraph shown in the About section."
+                right={
+                  editMode ? (
+                    <AIAssistButton
+                      task="content"
+                      label="AI About Copy"
+                      compact
+                      placeholder="Write an authentic About manifesto highlighting my engineering focus..."
+                      context={{ field: "About Manifesto" }}
+                      currentText={content?.aboutText || ""}
+                      onReplace={(val) => patchContent({ aboutText: val })}
+                    />
+                  ) : null
+                }
+              >
+                <textarea
+                  rows={5}
+                  value={content?.aboutText || ""}
+                  onChange={(e) => patchContent({ aboutText: e.target.value })}
+                  disabled={!editMode}
+                  placeholder="Write your portfolio bio..."
+                  className={inputCls}
+                />
+              </Panel>
+
+              <Panel title="Key Metrics" description="Four quick highlight stats displayed in the About section.">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(content?.aboutStats || DEFAULT_CONTENT_STATS).slice(0, 4).map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg border border-[var(--foreground)]/12 bg-[var(--surface-soft)]/50 p-3 space-y-2"
+                    >
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--foreground)]/45">
+                        Stat 0{idx + 1}
+                      </span>
+                      <div className="grid grid-cols-[1fr_100px] gap-2">
+                        <input
+                          type="text"
+                          value={stat.label || ""}
+                          disabled={!editMode}
+                          onChange={(e) => {
+                            const nextStats = [...(content?.aboutStats || DEFAULT_CONTENT_STATS)];
+                            nextStats[idx] = { ...nextStats[idx], label: e.target.value };
+                            patchContent({ aboutStats: nextStats });
+                          }}
+                          placeholder="Label"
+                          className={inputCls}
+                        />
+                        <input
+                          type="text"
+                          value={stat.value || ""}
+                          disabled={!editMode}
+                          onChange={(e) => {
+                            const nextStats = [...(content?.aboutStats || DEFAULT_CONTENT_STATS)];
+                            nextStats[idx] = { ...nextStats[idx], value: e.target.value };
+                            patchContent({ aboutStats: nextStats });
+                          }}
+                          placeholder="Value"
+                          className={`${inputCls} font-bold tabular-nums`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+
+              <Panel title="About Section Copy" description="Supporting headings, body paragraphs, and tags.">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label="Badge">
+                    <input
+                      type="text"
+                      value={siteCopyForm.aboutBadge}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutBadge", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Heading">
+                    <input
+                      type="text"
+                      value={siteCopyForm.aboutHeading}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutHeading", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Short Title">
+                    <input
+                      type="text"
+                      value={siteCopyForm.aboutShortTitle}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutShortTitle", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Short Copy">
+                    <input
+                      type="text"
+                      value={siteCopyForm.aboutShortCopy}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutShortCopy", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Primary Paragraph" className="sm:col-span-2">
+                    <textarea
+                      rows={3}
+                      value={siteCopyForm.aboutBody1}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutBody1", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Secondary Paragraph" className="sm:col-span-2">
+                    <textarea
+                      rows={3}
+                      value={siteCopyForm.aboutBody2}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutBody2", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Footer Note" className="sm:col-span-2">
+                    <input
+                      type="text"
+                      value={siteCopyForm.aboutFooter}
+                      disabled={!editMode}
+                      onChange={(e) => updateSiteCopyField("aboutFooter", e.target.value)}
+                      className={inputCls}
+                    />
+                  </Field>
+                </div>
+
+                <div className="mt-4 border-t border-[var(--foreground)]/10 pt-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className={labelCls}>Highlight Tags</span>
+                    {editMode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSiteCopyField("aboutTags", [...siteCopyForm.aboutTags, "New Tag"])
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--foreground)]/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--surface-soft)]"
+                      >
+                        <Plus className="h-3 w-3" /> Add Tag
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {siteCopyForm.aboutTags.map((tag, idx) => (
-                      <div key={`about-tag-${idx}`} className="flex items-center gap-2">
+                      <div key={`about-tag-${idx}`} className="flex items-center gap-1.5">
                         <input
                           type="text"
                           value={tag}
+                          disabled={!editMode}
                           onChange={(e) => {
                             const nextTags = [...siteCopyForm.aboutTags];
                             nextTags[idx] = e.target.value;
                             updateSiteCopyField("aboutTags", nextTags);
                           }}
-                          disabled={!editMode}
-                          placeholder={`Tag ${idx + 1}`}
-                          className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black"
+                          className={inputCls}
                         />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextTags = siteCopyForm.aboutTags.filter((_, index) => index !== idx);
-                            updateSiteCopyField("aboutTags", nextTags);
-                          }}
-                          disabled={!editMode || siteCopyForm.aboutTags.length <= 1}
-                          className="rounded-md border border-red-300 p-2 text-red-700 hover:bg-red-50"
-                          title="Remove tag"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {editMode && (
+                          <button
+                            type="button"
+                            disabled={siteCopyForm.aboutTags.length <= 1}
+                            onClick={() =>
+                              updateSiteCopyField(
+                                "aboutTags",
+                                siteCopyForm.aboutTags.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
-            </details>
+              </Panel>
+            </>
+          )}
 
-            <details className="rounded-lg border border-gray-200 bg-gray-50/70">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gray-800">Sections & Radar</summary>
-              <div className="grid grid-cols-1 gap-3 p-4 pt-0 md:grid-cols-2">
-                <input type="text" value={siteCopyForm.skillsHeading} onChange={(e) => updateSiteCopyField("skillsHeading", e.target.value)} disabled={!editMode} placeholder="Skills Heading" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.projectsHeading} onChange={(e) => updateSiteCopyField("projectsHeading", e.target.value)} disabled={!editMode} placeholder="Projects Heading" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.certificationsHeading} onChange={(e) => updateSiteCopyField("certificationsHeading", e.target.value)} disabled={!editMode} placeholder="Certifications Heading" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.contactHeading} onChange={(e) => updateSiteCopyField("contactHeading", e.target.value)} disabled={!editMode} placeholder="Contact Heading" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.skillsSubtitle} onChange={(e) => updateSiteCopyField("skillsSubtitle", e.target.value)} disabled={!editMode} placeholder="Skills subtitle" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.projectsSubtitle} onChange={(e) => updateSiteCopyField("projectsSubtitle", e.target.value)} disabled={!editMode} placeholder="Projects subtitle" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.certificationsSubtitle} onChange={(e) => updateSiteCopyField("certificationsSubtitle", e.target.value)} disabled={!editMode} placeholder="Certifications subtitle" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.contactSubtitle} onChange={(e) => updateSiteCopyField("contactSubtitle", e.target.value)} disabled={!editMode} placeholder="Contact subtitle" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.skillsViewMore} onChange={(e) => updateSiteCopyField("skillsViewMore", e.target.value)} disabled={!editMode} placeholder="Skills View More CTA" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.projectsViewMore} onChange={(e) => updateSiteCopyField("projectsViewMore", e.target.value)} disabled={!editMode} placeholder="Projects View More CTA" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.certificationsViewMore} onChange={(e) => updateSiteCopyField("certificationsViewMore", e.target.value)} disabled={!editMode} placeholder="Certifications View More CTA" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.skillsEmpty} onChange={(e) => updateSiteCopyField("skillsEmpty", e.target.value)} disabled={!editMode} placeholder="Skills empty state" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.projectsEmpty} onChange={(e) => updateSiteCopyField("projectsEmpty", e.target.value)} disabled={!editMode} placeholder="Projects empty state" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.certificationsEmpty} onChange={(e) => updateSiteCopyField("certificationsEmpty", e.target.value)} disabled={!editMode} placeholder="Certifications empty state" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.contactIntroTitle} onChange={(e) => updateSiteCopyField("contactIntroTitle", e.target.value)} disabled={!editMode} placeholder="Contact intro title" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.contactSocialPrompt} onChange={(e) => updateSiteCopyField("contactSocialPrompt", e.target.value)} disabled={!editMode} placeholder="Contact social prompt" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.contactIntroBody} onChange={(e) => updateSiteCopyField("contactIntroBody", e.target.value)} disabled={!editMode} placeholder="Contact intro body" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <input type="text" value={siteCopyForm.contactFormTitle} onChange={(e) => updateSiteCopyField("contactFormTitle", e.target.value)} disabled={!editMode} placeholder="Contact form title" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.contactSuccess} onChange={(e) => updateSiteCopyField("contactSuccess", e.target.value)} disabled={!editMode} placeholder="Contact success message" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.contactError} onChange={(e) => updateSiteCopyField("contactError", e.target.value)} disabled={!editMode} placeholder="Contact error message" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <input type="text" value={siteCopyForm.radarBadge} onChange={(e) => updateSiteCopyField("radarBadge", e.target.value)} disabled={!editMode} placeholder="Radar Badge" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.radarHeading} onChange={(e) => updateSiteCopyField("radarHeading", e.target.value)} disabled={!editMode} placeholder="Radar Heading" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.radarSubtitle} onChange={(e) => updateSiteCopyField("radarSubtitle", e.target.value)} disabled={!editMode} placeholder="Radar subtitle" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <input type="text" value={siteCopyForm.radarFeatureTitle} onChange={(e) => updateSiteCopyField("radarFeatureTitle", e.target.value)} disabled={!editMode} placeholder="Radar feature title" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.radarFeatureCopy} onChange={(e) => updateSiteCopyField("radarFeatureCopy", e.target.value)} disabled={!editMode} placeholder="Radar feature copy" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.radarExploreSkills} onChange={(e) => updateSiteCopyField("radarExploreSkills", e.target.value)} disabled={!editMode} placeholder="Radar Skills CTA" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.radarSeeProjects} onChange={(e) => updateSiteCopyField("radarSeeProjects", e.target.value)} disabled={!editMode} placeholder="Radar Projects CTA" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
+          {/* ══════════ 3. SITE COPY ══════════ */}
+          {activeSection === "copy" && (
+            <>
+              <Panel title="Header & Navigation Labels" description="Brand title and navigation item text.">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                  {(
+                    [
+                      ["headerBrand", "Header Brand"],
+                      ["headerHireCta", "Header CTA"],
+                      ["navHome", "Home"],
+                      ["navAbout", "About"],
+                      ["navAcademic", "Academic"],
+                      ["navRadar", "Radar"],
+                      ["navSkills", "Skills"],
+                      ["navProjects", "Projects"],
+                      ["navHire", "Hire"],
+                      ["navContact", "Contact"],
+                    ] as [keyof SiteCopy, string][]
+                  ).map(([key, label]) => (
+                    <Field key={key} label={label}>
+                      <input
+                        type="text"
+                        value={siteCopyForm[key] as string}
+                        disabled={!editMode}
+                        onChange={(e) => updateSiteCopyField(key, e.target.value)}
+                        className={inputCls}
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </Panel>
 
-                <div className="rounded-lg border border-gray-200 bg-white p-3 md:col-span-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-gray-800">Select Skills For Radar</p>
-                    <button
-                      type="button"
-                      disabled={!editMode}
-                      onClick={() => setRadarConfigForm((prev) => ({ ...prev, skillIds: [] }))}
-                      className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      Auto Select
-                    </button>
-                  </div>
-                  <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 p-2">
-                    {availableSkills.map((item) => (
-                      <label key={item.id} className="flex items-center gap-2 px-2 py-1.5 text-sm text-gray-700">
-                        <input
-                          type="checkbox"
-                          disabled={!editMode}
-                          checked={radarConfigForm.skillIds.includes(item.id)}
-                          onChange={(e) => {
-                            const nextIds = e.target.checked
-                              ? [...radarConfigForm.skillIds, item.id]
-                              : radarConfigForm.skillIds.filter((id) => id !== item.id);
-                            setRadarConfigForm((prev) => ({ ...prev, skillIds: nextIds }));
-                          }}
-                          className="h-4 w-4"
-                        />
-                        {item.title}
-                      </label>
-                    ))}
-                  </div>
+              <Panel title="Hero Badges, CTAs & Spotlights">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label="Primary Badge">
+                    <input type="text" value={siteCopyForm.heroBadge} disabled={!editMode} onChange={(e) => updateSiteCopyField("heroBadge", e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Editorial Badge">
+                    <input type="text" value={siteCopyForm.heroEditorialBadge} disabled={!editMode} onChange={(e) => updateSiteCopyField("heroEditorialBadge", e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Primary Button">
+                    <input type="text" value={siteCopyForm.heroCTA1} disabled={!editMode} onChange={(e) => updateSiteCopyField("heroCTA1", e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Secondary Button">
+                    <input type="text" value={siteCopyForm.heroCTA2} disabled={!editMode} onChange={(e) => updateSiteCopyField("heroCTA2", e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Current Focus Label" className="sm:col-span-2">
+                    <input type="text" value={siteCopyForm.heroCurrentFocusLabel} disabled={!editMode} onChange={(e) => updateSiteCopyField("heroCurrentFocusLabel", e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Current Focus Text" className="sm:col-span-2">
+                    <textarea rows={2} value={siteCopyForm.heroCurrentFocusText} disabled={!editMode} onChange={(e) => updateSiteCopyField("heroCurrentFocusText", e.target.value)} className={inputCls} />
+                  </Field>
                 </div>
 
-                <div className="rounded-lg border border-gray-200 bg-white p-3 md:col-span-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-gray-800">Select Projects For Radar</p>
-                    <button
-                      type="button"
-                      disabled={!editMode}
-                      onClick={() => setRadarConfigForm((prev) => ({ ...prev, projectIds: [] }))}
-                      className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                <div className="mt-4 border-t border-[var(--foreground)]/10 pt-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={labelCls}>Hero Spotlights</span>
+                    {editMode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSiteCopyField("heroSpotlights", [
+                            ...siteCopyForm.heroSpotlights,
+                            { title: "New Spotlight", copy: "" },
+                          ])
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--foreground)]/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--surface-soft)]"
+                      >
+                        <Plus className="h-3 w-3" /> Add Spotlight
+                      </button>
+                    )}
+                  </div>
+                  {siteCopyForm.heroSpotlights.map((spotlight, index) => (
+                    <div
+                      key={`hero-spotlight-${index}`}
+                      className="grid grid-cols-1 gap-2 rounded-lg border border-[var(--foreground)]/10 bg-[var(--surface-soft)]/50 p-2.5 sm:grid-cols-[1fr_2fr_auto]"
                     >
-                      Auto Select
-                    </button>
-                  </div>
-                  <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 p-2">
-                    {availableProjects.map((item) => (
-                      <label key={item.id} className="flex items-center gap-2 px-2 py-1.5 text-sm text-gray-700">
-                        <input
-                          type="checkbox"
-                          disabled={!editMode}
-                          checked={radarConfigForm.projectIds.includes(item.id)}
-                          onChange={(e) => {
-                            const nextIds = e.target.checked
-                              ? [...radarConfigForm.projectIds, item.id]
-                              : radarConfigForm.projectIds.filter((id) => id !== item.id);
-                            setRadarConfigForm((prev) => ({ ...prev, projectIds: nextIds }));
-                          }}
-                          className="h-4 w-4"
-                        />
-                        {item.title}
-                      </label>
-                    ))}
-                  </div>
+                      <input
+                        type="text"
+                        value={spotlight.title}
+                        disabled={!editMode}
+                        onChange={(e) => {
+                          const next = [...siteCopyForm.heroSpotlights];
+                          next[index] = { ...next[index], title: e.target.value };
+                          updateSiteCopyField("heroSpotlights", next);
+                        }}
+                        placeholder="Title"
+                        className={inputCls}
+                      />
+                      <input
+                        type="text"
+                        value={spotlight.copy}
+                        disabled={!editMode}
+                        onChange={(e) => {
+                          const next = [...siteCopyForm.heroSpotlights];
+                          next[index] = { ...next[index], copy: e.target.value };
+                          updateSiteCopyField("heroSpotlights", next);
+                        }}
+                        placeholder="Description"
+                        className={inputCls}
+                      />
+                      {editMode && (
+                        <button
+                          type="button"
+                          disabled={siteCopyForm.heroSpotlights.length <= 1}
+                          onClick={() =>
+                            updateSiteCopyField(
+                              "heroSpotlights",
+                              siteCopyForm.heroSpotlights.filter((_, i) => i !== index)
+                            )
+                          }
+                          className="rounded-lg border border-rose-200 px-2.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
+              </Panel>
 
-                <div className="rounded-lg border border-gray-200 bg-white p-3 md:col-span-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-gray-800">Select Certifications For Radar</p>
-                    <button
-                      type="button"
-                      disabled={!editMode}
-                      onClick={() => setRadarConfigForm((prev) => ({ ...prev, certificationIds: [] }))}
-                      className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      Auto Select
-                    </button>
-                  </div>
-                  <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 p-2">
-                    {availableCertifications.map((item) => (
-                      <label key={item.id} className="flex items-center gap-2 px-2 py-1.5 text-sm text-gray-700">
-                        <input
-                          type="checkbox"
-                          disabled={!editMode}
-                          checked={radarConfigForm.certificationIds.includes(item.id)}
-                          onChange={(e) => {
-                            const nextIds = e.target.checked
-                              ? [...radarConfigForm.certificationIds, item.id]
-                              : radarConfigForm.certificationIds.filter((id) => id !== item.id);
-                            setRadarConfigForm((prev) => ({ ...prev, certificationIds: nextIds }));
-                          }}
-                          className="h-4 w-4"
-                        />
-                        {item.title}
-                      </label>
-                    ))}
-                  </div>
+              <Panel title="Section Headings & Labels" description="Titles, subtitles, CTAs, and empty states for Skills, Projects, Certifications, and Contact.">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label="Skills Heading"><input type="text" value={siteCopyForm.skillsHeading} disabled={!editMode} onChange={(e) => updateSiteCopyField("skillsHeading", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Projects Heading"><input type="text" value={siteCopyForm.projectsHeading} disabled={!editMode} onChange={(e) => updateSiteCopyField("projectsHeading", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Certifications Heading"><input type="text" value={siteCopyForm.certificationsHeading} disabled={!editMode} onChange={(e) => updateSiteCopyField("certificationsHeading", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Heading"><input type="text" value={siteCopyForm.contactHeading} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactHeading", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Skills Subtitle"><textarea rows={2} value={siteCopyForm.skillsSubtitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("skillsSubtitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Projects Subtitle"><textarea rows={2} value={siteCopyForm.projectsSubtitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("projectsSubtitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Certifications Subtitle"><textarea rows={2} value={siteCopyForm.certificationsSubtitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("certificationsSubtitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Subtitle"><textarea rows={2} value={siteCopyForm.contactSubtitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactSubtitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Skills View More"><input type="text" value={siteCopyForm.skillsViewMore} disabled={!editMode} onChange={(e) => updateSiteCopyField("skillsViewMore", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Projects View More"><input type="text" value={siteCopyForm.projectsViewMore} disabled={!editMode} onChange={(e) => updateSiteCopyField("projectsViewMore", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Certs View More"><input type="text" value={siteCopyForm.certificationsViewMore} disabled={!editMode} onChange={(e) => updateSiteCopyField("certificationsViewMore", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Skills Empty State"><input type="text" value={siteCopyForm.skillsEmpty} disabled={!editMode} onChange={(e) => updateSiteCopyField("skillsEmpty", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Projects Empty State"><input type="text" value={siteCopyForm.projectsEmpty} disabled={!editMode} onChange={(e) => updateSiteCopyField("projectsEmpty", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Certs Empty State"><input type="text" value={siteCopyForm.certificationsEmpty} disabled={!editMode} onChange={(e) => updateSiteCopyField("certificationsEmpty", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Intro Title"><input type="text" value={siteCopyForm.contactIntroTitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactIntroTitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Social Prompt"><input type="text" value={siteCopyForm.contactSocialPrompt} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactSocialPrompt", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Intro Body" className="sm:col-span-2"><textarea rows={2} value={siteCopyForm.contactIntroBody} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactIntroBody", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Form Title"><input type="text" value={siteCopyForm.contactFormTitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactFormTitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Success Msg"><input type="text" value={siteCopyForm.contactSuccess} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactSuccess", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Contact Error Msg" className="sm:col-span-2"><input type="text" value={siteCopyForm.contactError} disabled={!editMode} onChange={(e) => updateSiteCopyField("contactError", e.target.value)} className={inputCls} /></Field>
                 </div>
-              </div>
-            </details>
+              </Panel>
 
-            <details className="rounded-lg border border-gray-200 bg-gray-50/70">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gray-800">Footer</summary>
-              <div className="grid grid-cols-1 gap-3 p-4 pt-0 md:grid-cols-2">
-                <input type="text" value={siteCopyForm.footerBrand} onChange={(e) => updateSiteCopyField("footerBrand", e.target.value)} disabled={!editMode} placeholder="Footer Brand" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.footerQuickLinksTitle} onChange={(e) => updateSiteCopyField("footerQuickLinksTitle", e.target.value)} disabled={!editMode} placeholder="Footer Quick Links Title" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.footerServicesTitle} onChange={(e) => updateSiteCopyField("footerServicesTitle", e.target.value)} disabled={!editMode} placeholder="Footer Services Title" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <input type="text" value={siteCopyForm.footerMadeWith} onChange={(e) => updateSiteCopyField("footerMadeWith", e.target.value)} disabled={!editMode} placeholder="Footer Made With" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black" />
-                <textarea rows={2} value={siteCopyForm.footerLead} onChange={(e) => updateSiteCopyField("footerLead", e.target.value)} disabled={!editMode} placeholder="Footer lead paragraph" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <input type="text" value={siteCopyForm.footerCopyright} onChange={(e) => updateSiteCopyField("footerCopyright", e.target.value)} disabled={!editMode} placeholder="Footer copyright line" className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2" />
-                <div className="rounded-lg border border-gray-200 bg-white p-3 md:col-span-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <label className="text-sm font-semibold text-gray-700">Footer Services</label>
-                    <button
-                      type="button"
-                      onClick={() => updateSiteCopyField("footerServices", [...siteCopyForm.footerServices, "New service"])}
-                      disabled={!editMode}
-                      className="inline-flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Service
-                    </button>
+              <Panel title="Footer & Services">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label="Footer Brand"><input type="text" value={siteCopyForm.footerBrand} disabled={!editMode} onChange={(e) => updateSiteCopyField("footerBrand", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Quick Links Heading"><input type="text" value={siteCopyForm.footerQuickLinksTitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("footerQuickLinksTitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Services Heading"><input type="text" value={siteCopyForm.footerServicesTitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("footerServicesTitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Made With Line"><input type="text" value={siteCopyForm.footerMadeWith} disabled={!editMode} onChange={(e) => updateSiteCopyField("footerMadeWith", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Lead Paragraph" className="sm:col-span-2"><textarea rows={2} value={siteCopyForm.footerLead} disabled={!editMode} onChange={(e) => updateSiteCopyField("footerLead", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Copyright Line" className="sm:col-span-2"><input type="text" value={siteCopyForm.footerCopyright} disabled={!editMode} onChange={(e) => updateSiteCopyField("footerCopyright", e.target.value)} className={inputCls} /></Field>
+                </div>
+                <div className="mt-4 border-t border-[var(--foreground)]/10 pt-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className={labelCls}>Footer Services</span>
+                    {editMode && (
+                      <button
+                        type="button"
+                        onClick={() => updateSiteCopyField("footerServices", [...siteCopyForm.footerServices, "New service"])}
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--foreground)]/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--surface-soft)]"
+                      >
+                        <Plus className="h-3 w-3" /> Add Service
+                      </button>
+                    )}
                   </div>
-
-                  <div className="space-y-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {siteCopyForm.footerServices.map((service, idx) => (
-                      <div key={`footer-service-${idx}`} className="flex items-center gap-2">
+                      <div key={`footer-service-${idx}`} className="flex items-center gap-1.5">
                         <input
                           type="text"
                           value={service}
+                          disabled={!editMode}
                           onChange={(e) => {
                             const next = [...siteCopyForm.footerServices];
                             next[idx] = e.target.value;
                             updateSiteCopyField("footerServices", next);
                           }}
-                          disabled={!editMode}
-                          placeholder={`Service ${idx + 1}`}
-                          className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black"
+                          className={inputCls}
                         />
-                        <button
-                          type="button"
-                          onClick={() => updateSiteCopyField("footerServices", siteCopyForm.footerServices.filter((_, index) => index !== idx))}
-                          disabled={!editMode || siteCopyForm.footerServices.length <= 1}
-                          className="rounded-md border border-red-300 p-2 text-red-700 hover:bg-red-50"
-                          title="Remove service"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {editMode && (
+                          <button
+                            type="button"
+                            disabled={siteCopyForm.footerServices.length <= 1}
+                            onClick={() =>
+                              updateSiteCopyField(
+                                "footerServices",
+                                siteCopyForm.footerServices.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
-            </details>
-          </div>
+              </Panel>
+            </>
+          )}
 
-          <div className="space-y-2 rounded-xl border border-gray-200 p-4">
-            <label className="block text-sm font-semibold text-gray-700">Homepage Section Visibility</label>
-            <p className="text-xs text-gray-500">Control which sections are shown on the public homepage.</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { key: "hero", label: "Hero" },
-                { key: "about", label: "About" },
-                { key: "roadmap", label: "Academic Track" },
-                { key: "radar", label: "Radar" },
-                { key: "skills", label: "Skills" },
-                { key: "projects", label: "Projects" },
-                { key: "certifications", label: "Certifications" },
-                { key: "contact", label: "Contact" },
-              ].map((item) => (
-                <label key={item.key} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(content?.sectionVisibility?.[item.key as keyof SectionVisibility] ?? DEFAULT_SECTION_VISIBILITY[item.key as keyof SectionVisibility])}
-                    disabled={!editMode}
-                    onChange={(e) =>
-                      setContent({
-                        ...(content as PortfolioContent),
-                        sectionVisibility: {
-                          ...(content?.sectionVisibility || DEFAULT_SECTION_VISIBILITY),
-                          [item.key]: e.target.checked,
-                        },
-                      })
-                    }
-                    className="h-4 w-4"
-                  />
-                  {item.label}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">About Stats</label>
-            <div className="grid gap-3">
-              {(content?.aboutStats || DEFAULT_CONTENT_STATS).slice(0, 4).map((stat, idx) => (
-                <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={stat.label || ""}
-                    onChange={(e) => {
-                      const nextStats = [...(content?.aboutStats || DEFAULT_CONTENT_STATS)];
-                      nextStats[idx] = { ...nextStats[idx], label: e.target.value };
-                      setContent({ ...(content as PortfolioContent), aboutStats: nextStats });
-                    }}
-                    disabled={!editMode}
-                    placeholder="Stat label"
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg bg-white text-black placeholder-gray-400 focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-200 disabled:bg-gray-100 disabled:text-gray-700 disabled:border-gray-300 transition"
-                  />
-                  <input
-                    type="text"
-                    value={stat.value || ""}
-                    onChange={(e) => {
-                      const nextStats = [...(content?.aboutStats || DEFAULT_CONTENT_STATS)];
-                      nextStats[idx] = { ...nextStats[idx], value: e.target.value };
-                      setContent({ ...(content as PortfolioContent), aboutStats: nextStats });
-                    }}
-                    disabled={!editMode}
-                    placeholder="Stat value"
-                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg bg-white text-black placeholder-gray-400 focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-200 disabled:bg-gray-100 disabled:text-gray-700 disabled:border-gray-300 transition"
-                  />
+          {/* ══════════ 4. ACADEMIC TRACK / ROADMAP ══════════ */}
+          {activeSection === "roadmap" && (
+            <Panel
+              title="Academic Track"
+              description="Timeline stages displayed on your portfolio."
+              right={
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={content?.studyRoadmapEnabled !== false}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ studyRoadmapEnabled: e.target.checked })}
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                    Show
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(content?.allowRoadmapExtension)}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ allowRoadmapExtension: e.target.checked })}
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                    Allow Higher Studies
+                  </label>
                 </div>
-              ))}
-            </div>
-          </div>
+              }
+            >
+              <div className="space-y-4">
+                {(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((item, idx) => {
+                  const stageMetrics = Array.isArray(content?.studyRoadmapMetrics)
+                    ? content.studyRoadmapMetrics
+                    : (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) =>
+                        DEFAULT_STAGE_METRIC(entry.id)
+                      );
+                  const currentMetric =
+                    stageMetrics.find((m) => m.roadmapItemId === item.id) ||
+                    DEFAULT_STAGE_METRIC(item.id);
+                  const updateStageMetric = (patch: Partial<StudyRoadmapStageMetric>) => {
+                    const merged = { ...currentMetric, ...patch };
+                    const nextMetrics = (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map(
+                      (entry) =>
+                        entry.id === item.id
+                          ? merged
+                          : stageMetrics.find((m) => m.roadmapItemId === entry.id) ||
+                            DEFAULT_STAGE_METRIC(entry.id)
+                    );
+                    patchContent({ studyRoadmapMetrics: nextMetrics });
+                  };
 
-          <div className="space-y-3 rounded-xl border border-gray-200 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="text-sm font-semibold text-gray-700">Study Roadmap</label>
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <label className="inline-flex items-center gap-2 text-gray-700">
-                  <input
-                    type="checkbox"
-                    checked={content?.studyRoadmapEnabled !== false}
-                    disabled={!editMode}
-                    onChange={(e) => setContent({ ...(content as PortfolioContent), studyRoadmapEnabled: e.target.checked })}
-                    className="h-4 w-4"
-                  />
-                  Show on homepage
-                </label>
-                <label className="inline-flex items-center gap-2 text-gray-700">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(content?.allowRoadmapExtension)}
-                    disabled={!editMode}
-                    onChange={(e) => setContent({ ...(content as PortfolioContent), allowRoadmapExtension: e.target.checked })}
-                    className="h-4 w-4"
-                  />
-                  Extend for higher studies
-                </label>
-              </div>
-            </div>
-
-            <p className="text-xs text-gray-500">
-              Keep core stages (School, High School, Intermediate, Graduate/University). Mark extra entries as Higher Study to extend roadmap when enabled.
-            </p>
-
-            <div className="space-y-3">
-              {(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((item, idx) => (
-                <div key={`${item.id}-${idx}`} className="rounded-lg border border-gray-200 bg-white p-3">
-                  {(() => {
-                    const stageMetrics = Array.isArray(content?.studyRoadmapMetrics)
-                      ? content.studyRoadmapMetrics
-                      : (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) => DEFAULT_STAGE_METRIC(entry.id));
-
-                    const currentMetric =
-                      stageMetrics.find((metric) => metric.roadmapItemId === item.id) || DEFAULT_STAGE_METRIC(item.id);
-
-                    const updateStageMetric = (patch: Partial<StudyRoadmapStageMetric>) => {
-                      const merged = {
-                        ...currentMetric,
-                        ...patch,
-                      };
-
-                      const nextMetrics = (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) => {
-                        if (entry.id === item.id) return merged;
-                        return stageMetrics.find((metric) => metric.roadmapItemId === entry.id) || DEFAULT_STAGE_METRIC(entry.id);
-                      });
-
-                      setContent({
-                        ...(content as PortfolioContent),
-                        studyRoadmapMetrics: nextMetrics,
-                      });
-                    };
-
-                    return (
-                      <>
-                        <div className="mb-2 flex items-center justify-between gap-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">Stage {idx + 1}</p>
-                          <div className="flex items-center gap-2">
-                            <label className="inline-flex items-center gap-2 text-xs text-gray-600">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(item.isHigherStudy)}
-                                disabled={!editMode}
-                                onChange={(e) => {
-                                  const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
-                                  nextItems[idx] = { ...nextItems[idx], isHigherStudy: e.target.checked };
-                                  setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems });
-                                }}
-                                className="h-4 w-4"
-                              />
-                              Higher Study
-                            </label>
+                  return (
+                    <div
+                      key={`${item.id}-${idx}`}
+                      className="rounded-xl border border-[var(--foreground)]/14 bg-[var(--surface-soft)]/35 p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--foreground)]/10 pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[var(--foreground)] text-[10px] font-bold text-[var(--surface)] tabular-nums">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span className="text-sm font-bold text-[var(--foreground)]">
+                            {item.stage || `Stage ${idx + 1}`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--foreground)]/75 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(item.isHigherStudy)}
+                              disabled={!editMode}
+                              onChange={(e) => {
+                                const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                                next[idx] = { ...next[idx], isHigherStudy: e.target.checked };
+                                patchContent({ studyRoadmap: next });
+                              }}
+                              className="h-3.5 w-3.5 accent-[var(--accent)]"
+                            />
+                            Higher Study
+                          </label>
+                          {editMode && (
                             <button
                               type="button"
-                              disabled={!editMode || (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).length <= 1}
+                              disabled={(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).length <= 1}
                               onClick={() => {
-                                const nextItems = (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).filter((_, index) => index !== idx);
+                                const nextItems = (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).filter(
+                                  (_, index) => index !== idx
+                                );
                                 const nextMetrics = (content?.studyRoadmapMetrics || []).filter(
-                                  (metric) => metric.roadmapItemId !== item.id
+                                  (m) => m.roadmapItemId !== item.id
                                 );
                                 setRoadmapTagDrafts((prev) => {
                                   const next = { ...prev };
                                   delete next[item.id];
                                   return next;
                                 });
-                                setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems, studyRoadmapMetrics: nextMetrics });
+                                patchContent({
+                                  studyRoadmap: nextItems,
+                                  studyRoadmapMetrics: nextMetrics,
+                                });
                               }}
-                              className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="rounded-md border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40"
                             >
                               Remove
                             </button>
-                          </div>
+                          )}
                         </div>
+                      </div>
 
-                        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <Field label="Stage Name">
                           <input
                             type="text"
                             value={item.stage}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
-                              nextItems[idx] = { ...nextItems[idx], stage: e.target.value };
-                              setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems });
+                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              next[idx] = { ...next[idx], stage: e.target.value };
+                              patchContent({ studyRoadmap: next });
                             }}
-                            placeholder="Stage (e.g., High School)"
-                            className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black"
+                            className={inputCls}
                           />
+                        </Field>
+                        <Field label="Period">
                           <input
                             type="text"
                             value={item.period}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
-                              nextItems[idx] = { ...nextItems[idx], period: e.target.value };
-                              setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems });
+                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              next[idx] = { ...next[idx], period: e.target.value };
+                              patchContent({ studyRoadmap: next });
                             }}
-                            placeholder="Period"
-                            className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black"
+                            className={inputCls}
                           />
+                        </Field>
+                        <Field label="Institution" className="sm:col-span-2">
                           <input
                             type="text"
                             value={item.institution}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
-                              nextItems[idx] = { ...nextItems[idx], institution: e.target.value };
-                              setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems });
+                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              next[idx] = { ...next[idx], institution: e.target.value };
+                              patchContent({ studyRoadmap: next });
                             }}
-                            placeholder="Institution"
-                            className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2"
+                            className={inputCls}
                           />
+                        </Field>
+                        <Field label="Description" className="sm:col-span-2">
                           <textarea
                             rows={2}
                             value={item.description}
                             disabled={!editMode}
                             onChange={(e) => {
-                              const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
-                              nextItems[idx] = { ...nextItems[idx], description: e.target.value };
-                              setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems });
+                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              next[idx] = { ...next[idx], description: e.target.value };
+                              patchContent({ studyRoadmap: next });
                             }}
-                            placeholder="Description"
-                            className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2"
+                            className={inputCls}
                           />
+                        </Field>
+                        <Field label="Tags (comma-separated)" className="sm:col-span-2">
                           <input
                             type="text"
                             value={roadmapTagDrafts[item.id] ?? (item.tags || []).join(", ")}
@@ -1167,362 +1475,428 @@ export default function ContentTab() {
                             onChange={(e) => {
                               const raw = e.target.value;
                               setRoadmapTagDrafts((prev) => ({ ...prev, [item.id]: raw }));
-                              const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
-                              nextItems[idx] = {
-                                ...nextItems[idx],
-                                tags: raw.split(",").map((tag) => tag.trim()).filter(Boolean),
+                              const next = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP)];
+                              next[idx] = {
+                                ...next[idx],
+                                tags: raw
+                                  .split(",")
+                                  .map((t) => t.trim())
+                                  .filter(Boolean),
                               };
-                              setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems });
+                              patchContent({ studyRoadmap: next });
                             }}
-                            placeholder="Tags (comma separated)"
-                            className="w-full rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-black md:col-span-2"
+                            className={inputCls}
                           />
+                        </Field>
+                      </div>
 
-                          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 md:col-span-2">
-                            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">Academic Metric For This Stage</p>
-                            <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-                              <label className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 md:col-span-1">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(currentMetric.enabled)}
-                                  disabled={!editMode}
-                                  onChange={(e) => updateStageMetric({ enabled: e.target.checked })}
-                                  className="h-4 w-4"
-                                />
-                                Show Metric
-                              </label>
-
-                              <select
-                                value={currentMetric.metricType}
-                                disabled={!editMode}
-                                onChange={(e) => {
-                                  const nextType = e.target.value as StudyRoadmapMetricType;
-                                  updateStageMetric({ metricType: nextType, label: METRIC_LABEL_BY_TYPE[nextType] });
-                                }}
-                                className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black"
-                              >
-                                <option value="cgpa">CGPA</option>
-                                <option value="ccpa">CCPA</option>
-                                <option value="percentage">Percentage</option>
-                                <option value="marks">Marks</option>
-                                <option value="custom">Custom</option>
-                              </select>
-
-                              <input
-                                type="text"
-                                value={currentMetric.label}
-                                disabled={!editMode}
-                                onChange={(e) => updateStageMetric({ label: e.target.value })}
-                                placeholder="Metric label"
-                                className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black"
-                              />
-
-                              <input
-                                type="text"
-                                value={currentMetric.value}
-                                disabled={!editMode}
-                                onChange={(e) => updateStageMetric({ value: e.target.value })}
-                                placeholder="Example: 9.1 / 10 or 94%"
-                                className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black"
-                              />
-                            </div>
-                          </div>
+                      <div className="rounded-lg border border-[var(--foreground)]/10 bg-[var(--surface)] p-3">
+                        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[var(--foreground)]/50">
+                          Stage Score / Metric
+                        </p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                          <label className="inline-flex items-center gap-2 rounded-lg border border-[var(--foreground)]/12 px-3 py-2 text-xs font-semibold cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(currentMetric.enabled)}
+                              disabled={!editMode}
+                              onChange={(e) => updateStageMetric({ enabled: e.target.checked })}
+                              className="h-3.5 w-3.5 accent-[var(--accent)]"
+                            />
+                            Show Score
+                          </label>
+                          <select
+                            value={currentMetric.metricType}
+                            disabled={!editMode}
+                            onChange={(e) => {
+                              const t = e.target.value as StudyRoadmapMetricType;
+                              updateStageMetric({ metricType: t, label: METRIC_LABEL_BY_TYPE[t] });
+                            }}
+                            className={inputCls}
+                          >
+                            <option value="cgpa">CGPA</option>
+                            <option value="ccpa">CCPA</option>
+                            <option value="percentage">Percentage</option>
+                            <option value="marks">Marks</option>
+                            <option value="custom">Custom</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={currentMetric.label}
+                            disabled={!editMode}
+                            onChange={(e) => updateStageMetric({ label: e.target.value })}
+                            placeholder="Label"
+                            className={inputCls}
+                          />
+                          <input
+                            type="text"
+                            value={currentMetric.value}
+                            disabled={!editMode}
+                            onChange={(e) => updateStageMetric({ value: e.target.value })}
+                            placeholder="e.g., 9.1 / 10"
+                            className={inputCls}
+                          />
                         </div>
-                      </>
-                    );
-                  })()}
-                </div>
-              ))}
-            </div>
+                      </div>
+                    </div>
+                  );
+                })}
 
-            <button
-              type="button"
-              disabled={!editMode}
-              onClick={() => {
-                const nextItem = {
-                  id: `roadmap-${Date.now()}`,
-                  stage: "Higher Study",
-                  institution: "",
-                  period: "",
-                  description: "",
-                  tags: [],
-                  isHigherStudy: true,
-                } as StudyRoadmapItem;
-
-                const nextItems = [...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP), nextItem];
-                const nextMetrics = [
-                  ...(content?.studyRoadmapMetrics ||
-                    (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) => DEFAULT_STAGE_METRIC(entry.id))),
-                  DEFAULT_STAGE_METRIC(nextItem.id),
-                ];
-
-                setRoadmapTagDrafts((prev) => ({ ...prev, [nextItem.id]: "" }));
-                setContent({ ...(content as PortfolioContent), studyRoadmap: nextItems, studyRoadmapMetrics: nextMetrics });
-              }}
-              className="inline-flex items-center gap-2 rounded-lg border border-violet-300 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" /> Add Roadmap Stage
-            </button>
-          </div>
-
-          {/* Availability / Work Status Section */}
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Availability / Work Status</h3>
-                <p className="text-sm text-gray-600">
-                  Displayed on the Hero status indicator and inside the About / Manifesto Dossier card.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer shrink-0">
-                <input
-                  type="checkbox"
-                  checked={content?.availabilityEnabled !== false}
-                  disabled={!editMode}
-                  onChange={(e) =>
-                    setContent({ ...(content as PortfolioContent), availabilityEnabled: e.target.checked })
-                  }
-                  className="h-4 w-4 accent-violet-600"
-                />
-                Show
-              </label>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-800 mb-1">
-                Status Text
-              </label>
-              <input
-                type="text"
-                value={content?.availabilityStatus || ""}
-                disabled={!editMode}
-                onChange={(e) =>
-                  setContent({ ...(content as PortfolioContent), availabilityStatus: e.target.value })
-                }
-                placeholder="Open for Select Work"
-                className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black disabled:opacity-60"
-              />
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {[
-                  "Open to Work",
-                  "Open for Select Work",
-                  "Available for Freelance",
-                  "Open for Internships",
-                  "Currently Busy",
-                ].map((preset) => (
+                {editMode && (
                   <button
-                    key={preset}
                     type="button"
-                    disabled={!editMode}
-                    onClick={() =>
-                      setContent({ ...(content as PortfolioContent), availabilityStatus: preset })
-                    }
-                    className="rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-700 hover:border-violet-500 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => {
+                      const nextItem: StudyRoadmapItem = {
+                        id: `roadmap-${Date.now()}`,
+                        stage: "Higher Study",
+                        institution: "",
+                        period: "",
+                        description: "",
+                        tags: [],
+                        isHigherStudy: true,
+                      };
+                      const nextItems = [
+                        ...(content?.studyRoadmap || DEFAULT_STUDY_ROADMAP),
+                        nextItem,
+                      ];
+                      const nextMetrics = [
+                        ...(content?.studyRoadmapMetrics ||
+                          (content?.studyRoadmap || DEFAULT_STUDY_ROADMAP).map((entry) =>
+                            DEFAULT_STAGE_METRIC(entry.id)
+                          )),
+                        DEFAULT_STAGE_METRIC(nextItem.id),
+                      ];
+                      setRoadmapTagDrafts((prev) => ({ ...prev, [nextItem.id]: "" }));
+                      patchContent({
+                        studyRoadmap: nextItems,
+                        studyRoadmapMetrics: nextMetrics,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[var(--foreground)]/25 px-4 py-2.5 text-xs font-bold text-[var(--foreground)]/80 hover:border-[var(--accent)] hover:text-[var(--accent)]"
                   >
-                    {preset}
+                    <Plus className="h-4 w-4" />
+                    Add Roadmap Stage
                   </button>
-                ))}
+                )}
               </div>
-            </div>
-          </div>
+            </Panel>
+          )}
 
-          {/* Mobile Floating Navbar (Dock) Customization */}
-          {(() => {
-            const dockConfig: MobileDockConfig = {
-              enabled: content?.mobileDockConfig?.enabled !== false,
-              items: DEFAULT_MOBILE_DOCK_ITEMS.map((def) => {
-                const found = content?.mobileDockConfig?.items?.find((i) => i.id === def.id);
-                return found ? { ...def, ...found } : def;
-              }),
-            };
-            const visibleCount = dockConfig.items.filter((i) => i.visible).length;
+          {/* ══════════ 5. VISIBILITY & RADAR ══════════ */}
+          {activeSection === "radar" && (
+            <>
+              <Panel
+                title="Homepage Section Visibility"
+                description="Quickly turn sections on or off on the public homepage."
+              >
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {[
+                    { key: "hero", label: "Hero" },
+                    { key: "about", label: "About" },
+                    { key: "roadmap", label: "Academic Track" },
+                    { key: "radar", label: "Radar" },
+                    { key: "skills", label: "Skills" },
+                    { key: "projects", label: "Projects" },
+                    { key: "certifications", label: "Certifications" },
+                    { key: "contact", label: "Contact" },
+                  ].map((item) => {
+                    const checked = Boolean(
+                      content?.sectionVisibility?.[item.key as keyof SectionVisibility] ??
+                        DEFAULT_SECTION_VISIBILITY[item.key as keyof SectionVisibility]
+                    );
+                    return (
+                      <label
+                        key={item.key}
+                        className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-semibold cursor-pointer transition ${
+                          checked
+                            ? "border-[var(--foreground)]/40 bg-[var(--surface-soft)] text-[var(--foreground)]"
+                            : "border-[var(--foreground)]/12 bg-[var(--surface)] text-[var(--foreground)]/50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!editMode}
+                          onChange={(e) =>
+                            patchContent({
+                              sectionVisibility: {
+                                ...(content?.sectionVisibility || DEFAULT_SECTION_VISIBILITY),
+                                [item.key]: e.target.checked,
+                              },
+                            })
+                          }
+                          className="h-4 w-4 accent-[var(--accent)]"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </Panel>
 
-            const updateDock = (next: MobileDockConfig) => {
-              setContent({ ...(content as PortfolioContent), mobileDockConfig: next });
-            };
+              <Panel title="Radar Copy & Picks" description="Labels and highlighted items for the Radar section.">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label="Radar Badge"><input type="text" value={siteCopyForm.radarBadge} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarBadge", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Radar Heading"><input type="text" value={siteCopyForm.radarHeading} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarHeading", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Radar Subtitle" className="sm:col-span-2"><textarea rows={2} value={siteCopyForm.radarSubtitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarSubtitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Feature Title"><input type="text" value={siteCopyForm.radarFeatureTitle} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarFeatureTitle", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Feature Copy"><input type="text" value={siteCopyForm.radarFeatureCopy} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarFeatureCopy", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Explore Skills CTA"><input type="text" value={siteCopyForm.radarExploreSkills} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarExploreSkills", e.target.value)} className={inputCls} /></Field>
+                  <Field label="See Projects CTA"><input type="text" value={siteCopyForm.radarSeeProjects} disabled={!editMode} onChange={(e) => updateSiteCopyField("radarSeeProjects", e.target.value)} className={inputCls} /></Field>
+                </div>
 
-            return (
-              <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-900">Mobile Floating Navbar (Bottom Dock)</h3>
-                    <p className="text-sm text-gray-600">
-                      Choose which items appear in the bottom mobile dock, edit their short labels, and pick one highlighted button. ({visibleCount} visible — 4 to 5 recommended)
-                    </p>
-                  </div>
-                  <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer shrink-0">
+                <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {[
+                    {
+                      title: "Skills",
+                      items: availableSkills,
+                      selected: radarConfigForm.skillIds,
+                      key: "skillIds" as const,
+                    },
+                    {
+                      title: "Projects",
+                      items: availableProjects,
+                      selected: radarConfigForm.projectIds,
+                      key: "projectIds" as const,
+                    },
+                    {
+                      title: "Certifications",
+                      items: availableCertifications,
+                      selected: radarConfigForm.certificationIds,
+                      key: "certificationIds" as const,
+                    },
+                  ].map((group) => (
+                    <div
+                      key={group.key}
+                      className="rounded-lg border border-[var(--foreground)]/12 bg-[var(--surface-soft)]/35 p-3"
+                    >
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[var(--foreground)]">
+                          {group.title} ({group.selected.length})
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!editMode}
+                          onClick={() =>
+                            setRadarConfigForm((prev) => ({ ...prev, [group.key]: [] }))
+                          }
+                          className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] hover:underline disabled:opacity-40"
+                        >
+                          Auto
+                        </button>
+                      </div>
+                      <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+                        {group.items.map((item) => {
+                          const isChecked = group.selected.includes(item.id);
+                          return (
+                            <label
+                              key={item.id}
+                              className="flex items-center gap-2 rounded-md px-1.5 py-1 text-xs text-[var(--foreground)]/80 hover:bg-[var(--surface)] cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                disabled={!editMode}
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  const nextIds = e.target.checked
+                                    ? [...group.selected, item.id]
+                                    : group.selected.filter((id) => id !== item.id);
+                                  setRadarConfigForm((prev) => ({ ...prev, [group.key]: nextIds }));
+                                }}
+                                className="h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
+                              />
+                              <span className="truncate">{item.title}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+            </>
+          )}
+
+          {/* ══════════ 6. MOBILE DOCK & CLOSING OUTRO ══════════ */}
+          {activeSection === "dock" && (
+            <>
+              <Panel
+                title="Mobile Floating Navbar (Bottom Dock)"
+                description={`Pick items shown in the mobile dock (${visibleDockCount} visible — 4 to 5 recommended).`}
+                right={
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
                     <input
                       type="checkbox"
                       checked={dockConfig.enabled}
                       disabled={!editMode}
-                      onChange={(e) => updateDock({ ...dockConfig, enabled: e.target.checked })}
-                      className="h-4 w-4 accent-violet-600"
+                      onChange={(e) =>
+                        patchContent({
+                          mobileDockConfig: { ...dockConfig, enabled: e.target.checked },
+                        })
+                      }
+                      className="h-4 w-4 accent-[var(--accent)]"
                     />
                     Show Dock
                   </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                }
+              >
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
                   {dockConfig.items.map((item) => (
                     <div
                       key={item.id}
-                      className={`rounded-lg border-2 p-3 space-y-2 transition ${
-                        item.visible ? "border-gray-900 bg-white" : "border-gray-200 bg-gray-100/70 opacity-75"
+                      className={`rounded-lg border p-3 space-y-2 transition ${
+                        item.visible
+                          ? "border-[var(--foreground)]/40 bg-[var(--surface)]"
+                          : "border-[var(--foreground)]/10 bg-[var(--surface-soft)]/60 opacity-75"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-900 cursor-pointer">
+                        <label className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider cursor-pointer">
                           <input
                             type="checkbox"
                             checked={item.visible}
                             disabled={!editMode}
                             onChange={(e) =>
-                              updateDock({
-                                ...dockConfig,
-                                items: dockConfig.items.map((i) =>
-                                  i.id === item.id ? { ...i, visible: e.target.checked } : i
-                                ),
+                              patchContent({
+                                mobileDockConfig: {
+                                  ...dockConfig,
+                                  items: dockConfig.items.map((i) =>
+                                    i.id === item.id ? { ...i, visible: e.target.checked } : i
+                                  ),
+                                },
                               })
                             }
-                            className="h-4 w-4 accent-blue-600"
+                            className="h-3.5 w-3.5 accent-[var(--accent)]"
                           />
                           {item.id}
                         </label>
-
                         <button
                           type="button"
                           disabled={!editMode || !item.visible}
                           onClick={() =>
-                            updateDock({
-                              ...dockConfig,
-                              items: dockConfig.items.map((i) => ({
-                                ...i,
-                                highlight: i.id === item.id,
-                              })),
+                            patchContent({
+                              mobileDockConfig: {
+                                ...dockConfig,
+                                items: dockConfig.items.map((i) => ({
+                                  ...i,
+                                  highlight: i.id === item.id,
+                                })),
+                              },
                             })
                           }
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide border transition disabled:opacity-40 ${
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider border transition disabled:opacity-35 ${
                             item.highlight
-                              ? "border-blue-600 bg-blue-600 text-white"
-                              : "border-gray-300 bg-white text-gray-600 hover:border-blue-500"
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                              : "border-[var(--foreground)]/18 text-[var(--foreground)]/60 hover:border-[var(--accent)]"
                           }`}
                         >
-                          {item.highlight ? "Highlight" : "Make CTA"}
+                          {item.highlight ? "CTA" : "Set CTA"}
                         </button>
                       </div>
-
                       <input
                         type="text"
                         value={item.label}
                         disabled={!editMode}
                         maxLength={12}
                         onChange={(e) =>
-                          updateDock({
-                            ...dockConfig,
-                            items: dockConfig.items.map((i) =>
-                              i.id === item.id ? { ...i, label: e.target.value } : i
-                            ),
+                          patchContent({
+                            mobileDockConfig: {
+                              ...dockConfig,
+                              items: dockConfig.items.map((i) =>
+                                i.id === item.id ? { ...i, label: e.target.value } : i
+                              ),
+                            },
                           })
                         }
-                        placeholder="Label"
-                        className="w-full rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-60"
+                        className={inputCls}
                       />
                     </div>
                   ))}
                 </div>
-              </div>
-            );
-          })()}
+              </Panel>
 
-          {/* Final Closing Statement / Outro Section */}
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 space-y-4">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">Final Closing Statement / Outro</h3>
-              <p className="text-sm text-gray-600">
-                Customize the closing banner and call-to-action displayed at the bottom of the portfolio for all visitors.
-              </p>
-            </div>
+              <Panel
+                title="Final Closing Statement"
+                description="Bottom closing banner and call-to-action displayed across the portfolio."
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label="Badge Label">
+                    <input
+                      type="text"
+                      value={content?.closingBadge || ""}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ closingBadge: e.target.value })}
+                      placeholder="FIN. / CLOSING STATEMENT"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="CTA Button Label">
+                    <input
+                      type="text"
+                      value={content?.closingCtaLabel || ""}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ closingCtaLabel: e.target.value })}
+                      placeholder="Start a Conversation"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Main Heading">
+                    <input
+                      type="text"
+                      value={content?.closingHeading || ""}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ closingHeading: e.target.value })}
+                      placeholder="MAKE IT"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Highlighted Word (Typewriter)">
+                    <input
+                      type="text"
+                      value={content?.closingHighlight || ""}
+                      disabled={!editMode}
+                      onChange={(e) => patchContent({ closingHighlight: e.target.value })}
+                      placeholder="UNFORGETTABLE."
+                      className={inputCls}
+                    />
+                  </Field>
+                </div>
+              </Panel>
+            </>
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 mb-1">
-                  Closing Badge Label
-                </label>
-                <input
-                  type="text"
-                  value={content?.closingBadge || ""}
-                  disabled={!editMode}
-                  onChange={(e) =>
-                    setContent({ ...(content as PortfolioContent), closingBadge: e.target.value })
-                  }
-                  placeholder="FIN. / CLOSING STATEMENT"
-                  className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black disabled:opacity-60"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 mb-1">
-                  Closing CTA Button Text
-                </label>
-                <input
-                  type="text"
-                  value={content?.closingCtaLabel || ""}
-                  disabled={!editMode}
-                  onChange={(e) =>
-                    setContent({ ...(content as PortfolioContent), closingCtaLabel: e.target.value })
-                  }
-                  placeholder="Start a Conversation"
-                  className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black disabled:opacity-60"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 mb-1">
-                  Main Closing Statement
-                </label>
-                <input
-                  type="text"
-                  value={content?.closingHeading || ""}
-                  disabled={!editMode}
-                  onChange={(e) =>
-                    setContent({ ...(content as PortfolioContent), closingHeading: e.target.value })
-                  }
-                  placeholder="MAKE IT"
-                  className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black disabled:opacity-60"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 mb-1">
-                  Highlighted Closing Word (Typewriter)
-                </label>
-                <input
-                  type="text"
-                  value={content?.closingHighlight || ""}
-                  disabled={!editMode}
-                  onChange={(e) =>
-                    setContent({ ...(content as PortfolioContent), closingHighlight: e.target.value })
-                  }
-                  placeholder="UNFORGETTABLE."
-                  className="w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-black disabled:opacity-60"
-                />
-              </div>
-            </div>
-          </div>
-
+          {/* Bottom Save Action Bar when Editing */}
           {editMode && (
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleSave}
-              disabled={saving}
-              className="w-full px-4 py-2 bg-green-600 text-white rounded-lg font-semibold disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Changes"}
-            </motion.button>
+            <div className="flex flex-col-reverse gap-2 rounded-xl border border-[var(--foreground)]/14 bg-[var(--surface)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <p className="text-xs text-[var(--foreground)]/55">
+                Unsaved edits apply across all sections once you click Save Changes.
+              </p>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditMode(false);
+                    loadContent();
+                  }}
+                  disabled={saving}
+                  className="rounded-lg border border-[var(--foreground)]/18 px-3.5 py-2 text-xs font-semibold hover:bg-[var(--surface-soft)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white hover:opacity-92 disabled:opacity-60"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </div>
           )}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
