@@ -147,12 +147,12 @@ export default function PopHero({ content, reducedMotion = false }: PopHeroProps
 
               <div className="col-span-5 sm:col-span-5 flex flex-col sm:flex-row sm:flex-wrap gap-1.5 sm:gap-3 items-stretch sm:justify-end">
                 <MagneticButton reducedMotion={reducedMotion} className="w-full sm:w-auto">
-                  <a
-                    href="#projects"
+                  <Link
+                    href="/projects"
                     className="inline-flex w-full sm:w-auto min-h-[32px] sm:min-h-[46px] items-center justify-center border-[1.5px] sm:border-2 border-[#101010] bg-[#101010] px-3 sm:px-6 py-1.5 sm:py-3 text-[clamp(7px,1.95vw,10px)] sm:text-xs font-bold uppercase tracking-[0.06em] sm:tracking-[0.18em] text-[#FFFFFF] pop-shadow-yellow hover:bg-[#FF3535] transition-colors whitespace-nowrap"
                   >
                     {heroCta1}
-                  </a>
+                  </Link>
                 </MagneticButton>
                 <MagneticButton reducedMotion={reducedMotion} className="w-full sm:w-auto">
                   <Link
