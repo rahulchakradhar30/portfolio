@@ -415,6 +415,7 @@ export type ThemeMode = "paper" | "spatial" | "popart";
 export interface UnifiedThemeConfig {
   activeThemeId: string;
   themeMode?: ThemeMode;
+  oceanAudioEnabled?: boolean;
   customThemes: ThemeConfigItem[];
 }
 

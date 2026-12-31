@@ -36,6 +36,15 @@ export function normalizeThemeConfig(
       ? (input.themeConfig as Partial<UnifiedThemeConfig>)?.themeMode
       : undefined;
 
+  const rawAudioEnabled =
+    input && "oceanAudioEnabled" in input
+      ? input.oceanAudioEnabled
+      : input && "themeConfig" in input
+      ? (input.themeConfig as Partial<UnifiedThemeConfig>)?.oceanAudioEnabled
+      : undefined;
+
+  const oceanAudioEnabled = rawAudioEnabled !== false;
+
   const themeMode: ThemeMode =
     rawMode === "spatial" || rawMode === "popart" ? rawMode : "paper";
 
@@ -59,6 +68,7 @@ export function normalizeThemeConfig(
     return {
       activeThemeId: input.activeThemeId || PERMANENT_DEFAULT_THEME.id,
       themeMode,
+      oceanAudioEnabled,
       customThemes: validCustom,
     };
   }
@@ -66,6 +76,7 @@ export function normalizeThemeConfig(
   return {
     ...DEFAULT_UNIFIED_THEME_CONFIG,
     themeMode,
+    oceanAudioEnabled,
   };
 }
 

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
+import { usePortfolioContent } from "../PortfolioContentProvider";
 
 const MUTE_STORAGE_KEY = "ocean_bgm_muted_v1";
 const SURFACE_GAIN = 0.085;
@@ -434,12 +435,24 @@ function buildOceanEngine(): OceanEngine {
 
 export default function PopOceanAudio() {
   const pathname = usePathname() || "";
+  const { content } = usePortfolioContent();
   const engineRef = useRef<OceanEngine | null>(null);
   const mutedRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [depthPct, setDepthPct] = useState(0);
 
-  const isHiddenRoute = pathname.startsWith("/admin") || pathname.startsWith("/reply");
+  const adminAudioEnabled = content?.themeConfig?.oceanAudioEnabled !== false;
+  const isHiddenRoute =
+    !adminAudioEnabled || pathname.startsWith("/admin") || pathname.startsWith("/reply");
+
+  // Immediately stop & dispose audio if Admin mutes Ocean Audio
+  useEffect(() => {
+    if (!adminAudioEnabled && engineRef.current) {
+      engineRef.current.stop();
+      engineRef.current = null;
+      setPlaying(false);
+    }
+  }, [adminAudioEnabled]);
 
   const ensureAndStart = useCallback(async () => {
     if (isHiddenRoute || mutedRef.current) return false;

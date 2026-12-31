@@ -9,6 +9,8 @@ import {
   Edit2,
   Save,
   CheckCircle2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { adminAPI } from "@/app/lib/adminAPI";
 import type { PortfolioContent, ThemeConfigItem, UnifiedThemeConfig } from "@/app/lib/types";
@@ -129,6 +131,35 @@ export default function ThemesTab() {
     } catch (error) {
       console.error("Error saving theme:", error);
       alert("Error saving theme");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const oceanAudioEnabled = themeConfig.oceanAudioEnabled !== false;
+
+  const handleToggleOceanAudio = async () => {
+    if (!content) return;
+    const nextEnabled = !oceanAudioEnabled;
+    const nextConfig: UnifiedThemeConfig = {
+      ...themeConfig,
+      oceanAudioEnabled: nextEnabled,
+    };
+    setThemeConfig(nextConfig);
+    setSaving(true);
+    try {
+      const res = await adminAPI.updatePortfolioContent({
+        ...content,
+        themeConfig: nextConfig,
+      });
+      if (!res.success) {
+        alert("Failed to update Theme 03 Ocean Audio setting.");
+        setThemeConfig(themeConfig);
+      }
+    } catch (error) {
+      console.error("Error updating Ocean Audio setting:", error);
+      alert("Error updating Ocean Audio setting.");
+      setThemeConfig(themeConfig);
     } finally {
       setSaving(false);
     }
@@ -275,6 +306,51 @@ export default function ThemesTab() {
               THEME 03 — WHITE POP ART
             </button>
           </div>
+        </div>
+
+        {/* Theme 03 Ocean Audio Control */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--foreground)]/12 bg-[var(--surface)] px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            {oceanAudioEnabled ? (
+              <Volume2 className="h-4 w-4 text-[#2457FF]" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-rose-600" />
+            )}
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+              Theme 03 Ocean Audio
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                oceanAudioEnabled
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-rose-100 text-rose-700"
+              }`}
+            >
+              {oceanAudioEnabled ? "Unmuted" : "Muted (Hidden)"}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleToggleOceanAudio}
+            className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
+              oceanAudioEnabled
+                ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                : "border-[#2457FF] bg-[#2457FF] text-white hover:opacity-90"
+            }`}
+          >
+            {oceanAudioEnabled ? (
+              <>
+                <VolumeX className="h-3.5 w-3.5" />
+                Mute Audio
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-3.5 w-3.5" />
+                Unmute Audio
+              </>
+            )}
+          </button>
         </div>
       </div>
 
