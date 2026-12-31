@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Isolated Two-Way Client Conversation Journey">
+  <defs>
+    <pattern id="gcj" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#101010" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#101010"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="320" fill="#FFFFFF"/>
+  <rect width="1200" height="320" fill="url(#gcj)"/>
+  <rect x="18" y="18" width="1164" height="284" fill="none" stroke="#101010" stroke-width="3"/>
+
+  <!-- Section Rule -->
+  <rect x="46" y="42" width="34" height="24" fill="#101010"/>
+  <text x="63" y="58" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="900" fill="#FFD83D">07</text>
+  <text x="92" y="58" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="800" letter-spacing="2.2" fill="#101010">TWO-WAY CONVERSATION JOURNEY  ·  1 THREAD = 1 PRIVATE LINK</text>
+  <line x1="46" y1="78" x2="1154" y2="78" stroke="#101010" stroke-width="2"/>
+
+  <!-- 4 Storyboard Steps -->
+  <g transform="translate(46, 108)">
+    <rect x="5" y="5" width="242" height="148" fill="#FFD83D" stroke="#101010" stroke-width="2"/>
+    <rect width="242" height="148" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <text x="18" y="34" font-family="ui-monospace, Menlo, monospace" font-size="22" font-weight="900" fill="#2457FF">01</text>
+    <text x="18" y="64" font-family="-apple-system, sans-serif" font-size="16" font-weight="900" fill="#101010">New Inquiry</text>
+    <text x="18" y="88" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">Contact &amp; Hire requests</text>
+    <text x="18" y="106" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">each start their own clean,</text>
+    <text x="18" y="124" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">isolated conversation thread.</text>
+  </g>
+
+  <g transform="translate(334, 108)">
+    <rect x="5" y="5" width="242" height="148" fill="#2457FF"/>
+    <rect width="242" height="148" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <text x="18" y="34" font-family="ui-monospace, Menlo, monospace" font-size="22" font-weight="900" fill="#FF3535">02</text>
+    <text x="18" y="64" font-family="-apple-system, sans-serif" font-size="16" font-weight="900" fill="#101010">Direct Reply Mail</text>
+    <text x="18" y="88" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">Admin replies or composes</text>
+    <text x="18" y="106" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">rich HTML mail containing</text>
+    <text x="18" y="124" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">that thread’s unique link.</text>
+  </g>
+
+  <g transform="translate(622, 108)">
+    <rect x="5" y="5" width="242" height="148" fill="#101010"/>
+    <rect width="242" height="148" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <text x="18" y="34" font-family="ui-monospace, Menlo, monospace" font-size="22" font-weight="900" fill="#101010">03</text>
+    <text x="18" y="64" font-family="-apple-system, sans-serif" font-size="16" font-weight="900" fill="#101010">Private Chat View</text>
+    <text x="18" y="88" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">Verified recipient views</text>
+    <text x="18" y="106" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">only their own thread on</text>
+    <text x="18" y="124" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">mobile or desktop chat UI.</text>
+  </g>
+
+  <g transform="translate(910, 108)">
+    <rect x="5" y="5" width="244" height="148" fill="#FF3535"/>
+    <rect width="244" height="148" fill="#FFFFFF" stroke="#101010" stroke-width="2.5"/>
+    <text x="18" y="34" font-family="ui-monospace, Menlo, monospace" font-size="22" font-weight="900" fill="#2457FF">04</text>
+    <text x="18" y="64" font-family="-apple-system, sans-serif" font-size="16" font-weight="900" fill="#101010">Live Studio Sync</text>
+    <text x="18" y="88" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">Client replies appear inside</text>
+    <text x="18" y="106" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">the studio with live unread</text>
+    <text x="18" y="124" font-family="-apple-system, sans-serif" font-size="11.5" fill="#101010" fill-opacity="0.72">badges (1..9+) &amp; controls.</text>
+  </g>
+
+  <!-- Step connector arrows -->
+  <line x1="296" y1="182" x2="328" y2="182" stroke="#101010" stroke-width="2.5" marker-end="url(#arr2)"/>
+  <line x1="584" y1="182" x2="616" y2="182" stroke="#101010" stroke-width="2.5" marker-end="url(#arr2)"/>
+  <line x1="872" y1="182" x2="904" y2="182" stroke="#101010" stroke-width="2.5" marker-end="url(#arr2)"/>
+</svg>

@@ -25,6 +25,18 @@
   <img src="public/readme-studio.svg" alt="Private Studio Workspace, Route Map, and Tech Stack" width="100%" />
 </p>
 
+<p align="center">
+  <img src="public/readme-flow.svg" alt="End-to-End Platform Architecture Flow" width="100%" />
+</p>
+
+<p align="center">
+  <img src="public/readme-skill-graph.svg" alt="Bidirectional Skill Evidence Graph" width="100%" />
+</p>
+
+<p align="center">
+  <img src="public/readme-comms-journey.svg" alt="Isolated Two-Way Client Conversation Journey" width="100%" />
+</p>
+
 <br />
 
 <p align="center">
