@@ -97,10 +97,38 @@ export default function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopMode, setDesktopMode] = useState<DesktopSidebarMode>("expanded");
   const [navQuery, setNavQuery] = useState("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
   const [unreadCounts, setUnreadCounts] = useState<{ messages: number; hireRequests: number }>({
     messages: 0,
     hireRequests: 0,
   });
+
+  // Global Ctrl+K / Cmd+K Quick Jump Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        setPaletteQuery("");
+      } else if (e.key === "Escape" && paletteOpen) {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [paletteOpen]);
+
+  const paletteItems = useMemo(() => {
+    const q = paletteQuery.trim().toLowerCase();
+    return ADMIN_TABS.filter(
+      (t) =>
+        !q ||
+        t.label.toLowerCase().includes(q) ||
+        t.group.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q)
+    );
+  }, [paletteQuery]);
 
   useEffect(() => {
     try {
@@ -602,6 +630,23 @@ export default function AdminShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {/* Quick Jump Command Palette Trigger (Ctrl+K) */}
+            <button
+              type="button"
+              onClick={() => {
+                setPaletteQuery("");
+                setPaletteOpen(true);
+              }}
+              aria-label="Quick jump to any admin page"
+              className="inline-flex items-center gap-2 rounded-md border border-black/[0.1] bg-[#FAFAFA] px-2.5 py-1.5 text-[12px] text-black/55 hover:border-black/25 hover:bg-white hover:text-[#111111] transition"
+            >
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden md:inline">Jump to...</span>
+              <kbd className="hidden lg:inline rounded border border-black/[0.12] bg-white px-1 py-0.2 text-[10px] font-medium text-black/45">
+                Ctrl K
+              </kbd>
+            </button>
+
             <Link
               href="/"
               target="_blank"
@@ -629,6 +674,99 @@ export default function AdminShell({
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
+
+      {/* Ctrl+K Quick Jump Command Palette */}
+      <AnimatePresence>
+        {paletteOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            onClick={() => setPaletteOpen(false)}
+            className="fixed inset-0 z-[100] flex items-start justify-center bg-black/35 px-3 pt-[12vh] backdrop-blur-[2px]"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98, y: -6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: -6 }}
+              transition={{ duration: 0.14 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg overflow-hidden rounded-xl border border-black/15 bg-white shadow-2xl"
+            >
+              <div className="flex items-center gap-2.5 border-b border-black/[0.08] px-3.5 py-3">
+                <Search className="h-4 w-4 text-black/40 shrink-0" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={paletteQuery}
+                  onChange={(e) => setPaletteQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && paletteItems[0]) {
+                      handleNavClick(paletteItems[0].id);
+                      setPaletteOpen(false);
+                    }
+                  }}
+                  placeholder="Jump to any admin page (e.g. projects, messages, seo)..."
+                  className="flex-1 bg-transparent text-sm text-[#111111] placeholder:text-black/38 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(false)}
+                  className="rounded p-1 text-black/40 hover:bg-black/[0.05] hover:text-black"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="max-h-80 overflow-y-auto p-1.5">
+                {paletteItems.length === 0 ? (
+                  <p className="px-3 py-6 text-center text-xs text-black/45">
+                    No matching admin pages.
+                  </p>
+                ) : (
+                  paletteItems.map((tab) => {
+                    const Icon = tab.icon;
+                    const badge = getTabBadge(tab.id);
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          handleNavClick(tab.id);
+                          setPaletteOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] transition ${
+                          isActive
+                            ? "bg-black/[0.06] font-medium text-[#111111]"
+                            : "text-black/75 hover:bg-black/[0.04]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon className="h-4 w-4 text-black/45" />
+                          <span>{tab.label}</span>
+                          <span className="text-[11px] text-black/35">{tab.group}</span>
+                        </span>
+                        {badge > 0 && (
+                          <span
+                            className={`rounded-full px-1.5 py-[1px] text-[10px] font-semibold tabular-nums ${
+                              tab.id === "hireRequests"
+                                ? "bg-[#2457FF]/12 text-[#2457FF]"
+                                : "bg-rose-500/12 text-rose-600"
+                            }`}
+                          >
+                            {formatBadgeCount(badge)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Ultra-Clean Mobile Bottom Tab Bar */}
       <nav
