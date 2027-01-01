@@ -80,7 +80,7 @@ const LAB_ENTRIES: LabEntry[] = [
 
 export default function LabPage() {
   return (
-    <main className="min-h-[100dvh] bg-[#FFFFFF] text-[#101010] px-4 sm:px-6 lg:px-12 py-12 sm:py-20">
+    <main className="min-h-[100dvh] bg-[#FFFFFF] text-[#101010] px-4 sm:px-6 lg:px-12 py-10 sm:py-20 overflow-x-clip">
       <div className="mx-auto max-w-4xl">
         <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
           <Link

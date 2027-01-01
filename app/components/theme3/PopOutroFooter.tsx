@@ -164,40 +164,40 @@ export default function PopOutroFooter({
         </div>
 
         {/* Live Studio Telemetry Strip */}
-        <div className="mt-14 pt-6 border-t-2 border-[#101010] flex flex-wrap items-center justify-between gap-4 text-[10px] sm:text-xs font-black uppercase tracking-[0.16em] text-[#101010]/75">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-            <span className="inline-flex items-center gap-2">
+        <div className="mt-12 sm:mt-14 pt-6 border-t-2 border-[#101010] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-[10px] sm:text-xs font-black uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#101010]/75">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-2 sm:gap-5">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <span className="h-2 w-2 rounded-full bg-[#12B886] animate-pulse" />
               BLR / IST {istTime || "--:--:--"}
             </span>
             <span className="hidden sm:inline text-[#101010]/30">|</span>
-            <span>
+            <span className="whitespace-nowrap">
               {activeDivers > 1
                 ? `${activeDivers} DIVERS ONLINE`
                 : "LIVE SESSION"}
             </span>
-            <span className="hidden sm:inline text-[#101010]/30">|</span>
-            <span>OCEAN 03 EDITION</span>
+            <span className="hidden md:inline text-[#101010]/30">|</span>
+            <span className="hidden md:inline whitespace-nowrap">OCEAN 03 EDITION</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
             <Link
               href="/resume"
-              className="inline-flex items-center gap-1.5 border border-[#101010] bg-[#FFFFFF] px-2.5 py-1 hover:bg-[#FFD83D] transition-colors text-[#101010]"
+              className="inline-flex items-center gap-1.5 border border-[#101010] bg-[#FFFFFF] px-3 py-1.5 hover:bg-[#FFD83D] transition-colors text-[#101010]"
             >
               <FileText className="h-3.5 w-3.5" />
               Live Resume
             </Link>
-            <Link href="/systems" className="hover:text-[#2457FF] transition-colors">
+            <Link href="/systems" className="py-1 hover:text-[#2457FF] transition-colors">
               Systems
             </Link>
-            <Link href="/now" className="hover:text-[#2457FF] transition-colors">
+            <Link href="/now" className="py-1 hover:text-[#2457FF] transition-colors">
               Now
             </Link>
-            <Link href="/lab" className="hover:text-[#2457FF] transition-colors">
+            <Link href="/lab" className="py-1 hover:text-[#2457FF] transition-colors">
               Build Log
             </Link>
-            <Link href="/projects" className="hover:text-[#2457FF] transition-colors">
+            <Link href="/projects" className="py-1 hover:text-[#2457FF] transition-colors">
               Projects
             </Link>
           </div>

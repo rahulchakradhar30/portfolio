@@ -106,16 +106,16 @@ export default async function NowPage() {
           })}
         </div>
 
-        <div className="mt-10 flex flex-wrap gap-3">
+        <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
           <Link
             href="/lab"
-            className="border-2 border-[#101010] bg-[#FFD83D] px-5 py-2.5 text-xs font-black uppercase tracking-[0.16em] shadow-[3px_3px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors"
+            className="inline-flex items-center justify-center border-2 border-[#101010] bg-[#FFD83D] px-5 py-3 sm:py-2.5 text-xs font-black uppercase tracking-[0.16em] shadow-[3px_3px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors"
           >
             View Build Log
           </Link>
           <Link
             href="/systems"
-            className="border-2 border-[#101010] bg-[#FFFFFF] px-5 py-2.5 text-xs font-black uppercase tracking-[0.16em] hover:bg-[#F3F3F3] transition-colors"
+            className="inline-flex items-center justify-center border-2 border-[#101010] bg-[#FFFFFF] px-5 py-3 sm:py-2.5 text-xs font-black uppercase tracking-[0.16em] hover:bg-[#F3F3F3] transition-colors"
           >
             System Architecture
           </Link>

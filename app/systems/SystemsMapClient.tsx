@@ -93,7 +93,17 @@ const NODES: ArchNode[] = [
 
 export default function SystemsMapClient() {
   const [selectedId, setSelectedId] = useState<string>("ui");
+  const detailRef = React.useRef<HTMLElement>(null);
   const active = NODES.find((n) => n.id === selectedId) || NODES[0];
+
+  const handleSelect = (id: string) => {
+    setSelectedId(id);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      window.setTimeout(() => {
+        detailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
+  };
 
   return (
     <main className="min-h-[100dvh] bg-[#FFFFFF] text-[#101010] px-4 sm:px-6 lg:px-12 py-12 sm:py-20">
@@ -131,7 +141,7 @@ export default function SystemsMapClient() {
                 <button
                   key={node.id}
                   type="button"
-                  onClick={() => setSelectedId(node.id)}
+                  onClick={() => handleSelect(node.id)}
                   className={[
                     "text-left border-2 border-[#101010] p-5 transition-all cursor-pointer",
                     isSelected
@@ -173,7 +183,10 @@ export default function SystemsMapClient() {
           </div>
 
           {/* Detail & Tradeoff Panel */}
-          <aside className="lg:col-span-5 border-2 border-[#101010] bg-[#FFFFFF] p-6 sm:p-7 shadow-[8px_8px_0_#101010] lg:sticky lg:top-8">
+          <aside
+            ref={detailRef}
+            className="lg:col-span-5 border-2 border-[#101010] bg-[#FFFFFF] p-5 sm:p-7 shadow-[6px_6px_0_#101010] sm:shadow-[8px_8px_0_#101010] lg:sticky lg:top-8 scroll-mt-6"
+          >
             <span
               className="inline-block border-2 border-[#101010] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.18em]"
               style={{

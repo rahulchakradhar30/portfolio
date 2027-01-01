@@ -64,17 +64,17 @@ export default function NotFound() {
           This route drifted out of charted waters. Head back to the surface to explore projects, skills, and case studies.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 border-2 border-[#101010] bg-[#FFD83D] px-6 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-[#101010] shadow-[4px_4px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors"
+            className="inline-flex items-center justify-center gap-2 border-2 border-[#101010] bg-[#FFD83D] px-6 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-[#101010] shadow-[4px_4px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Resurface Home
           </Link>
           <Link
             href="/projects"
-            className="inline-flex items-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-6 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-[#101010] hover:bg-[#F3F3F3] transition-colors"
+            className="inline-flex items-center justify-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-6 py-3.5 text-xs font-black uppercase tracking-[0.18em] text-[#101010] hover:bg-[#F3F3F3] transition-colors"
           >
             Browse Projects
           </Link>

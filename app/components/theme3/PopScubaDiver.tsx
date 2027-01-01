@@ -355,7 +355,7 @@ export default function PopScubaDiver() {
     {eggFound && (
       <div
         role="status"
-        className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] border-2 border-[#101010] bg-[#FFD83D] px-5 py-3 text-center shadow-[6px_6px_0_#101010]"
+        className="fixed bottom-16 sm:bottom-5 left-1/2 -translate-x-1/2 z-[110] w-[calc(100vw-2rem)] max-w-md border-2 border-[#101010] bg-[#FFD83D] px-4 py-3 text-center shadow-[6px_6px_0_#101010]"
       >
         <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.14em] text-[#101010]">
           Deep-Sea Explorer Found! Mention{" "}

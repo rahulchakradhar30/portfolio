@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Briefcase, FileText, Mail, X, Zap } from "lucide-react";
+import { ArrowUpRight, Briefcase, FileText, Mail, Search, X, Zap } from "lucide-react";
 import type { PortfolioContent, Project } from "@/app/lib/types";
 
 interface RecruiterModeToggleProps {
@@ -10,8 +10,8 @@ interface RecruiterModeToggleProps {
 }
 
 /**
- * One-click "Pitch Me in 30 Seconds" executive overlay for Theme 03.
- * Compresses the entire portfolio into a zero-animation scannable brief.
+ * One-click "Pitch Me in 30 Seconds" executive overlay + Quick Jump trigger for Theme 03.
+ * Mobile-first bottom sheet on phones, centered editorial modal on tablet/desktop.
  */
 export default function RecruiterModeToggle({ content }: RecruiterModeToggleProps) {
   const [open, setOpen] = useState(false);
@@ -46,15 +46,18 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
 
   return (
     <>
-      <div className="fixed bottom-4 left-4 z-[85] flex items-center gap-2 print:hidden">
+      <div
+        className="fixed left-3 sm:left-4 z-[85] flex items-center gap-2 print:hidden"
+        style={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
+      >
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open 30-second Recruiter Mode"
-          className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFD83D] px-3 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+          className="inline-flex h-10 sm:h-auto items-center gap-1.5 border-2 border-[#101010] bg-[#FFD83D] px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer"
         >
-          <Zap className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">30s Pitch</span>
+          <Zap className="h-3.5 w-3.5 shrink-0" />
+          <span>30s Pitch</span>
         </button>
 
         <button
@@ -64,11 +67,12 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
               new KeyboardEvent("keydown", { key: "k", ctrlKey: true })
             )
           }
-          aria-label="Open command palette"
+          aria-label="Open quick search"
           title="Quick jump (Ctrl+K)"
-          className="hidden sm:inline-flex items-center border-2 border-[#101010] bg-[#FFFFFF] px-2.5 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#2457FF] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+          className="inline-flex h-10 sm:h-auto items-center justify-center gap-1 border-2 border-[#101010] bg-[#FFFFFF] px-2.5 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#2457FF] hover:text-[#FFFFFF] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer"
         >
-          ⌘K
+          <Search className="h-3.5 w-3.5 sm:hidden" />
+          <span className="hidden sm:inline">⌘K</span>
         </button>
       </div>
 
@@ -77,15 +81,23 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
           role="dialog"
           aria-modal="true"
           aria-label="30-Second Recruiter Brief"
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-[#101010]/70 p-4"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center bg-[#101010]/70 p-0 sm:p-4"
         >
-          <div className="relative w-full max-w-2xl max-h-[88dvh] overflow-y-auto border-2 border-[#101010] bg-[#FFFFFF] p-6 sm:p-8 text-[#101010] shadow-[10px_10px_0_#2457FF]">
-            <div className="flex items-start justify-between gap-4 border-b-2 border-[#101010] pb-4 mb-5">
-              <div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto border-t-2 sm:border-2 border-[#101010] bg-[#FFFFFF] p-5 sm:p-8 text-[#101010] shadow-[0_-6px_0_#2457FF] sm:shadow-[10px_10px_0_#2457FF]"
+            style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
+          >
+            {/* Mobile drag handle indicator */}
+            <div className="sm:hidden mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#101010]/20" />
+
+            <div className="flex items-start justify-between gap-3 border-b-2 border-[#101010] pb-4 mb-5">
+              <div className="min-w-0">
                 <span className="inline-block border-2 border-[#101010] bg-[#FFD83D] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.2em] mb-2">
                   RECRUITER BRIEF • 30 SEC
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-[-0.03em]">
+                <h2 className="text-xl sm:text-3xl font-black uppercase tracking-[-0.03em] break-words">
                   {content?.heroTitle || "Rahul Chakradhar Perepogu"}
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm font-bold text-[#2457FF]">
@@ -96,7 +108,7 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close Recruiter Mode"
-                className="h-9 w-9 inline-flex items-center justify-center border-2 border-[#101010] hover:bg-[#FFD83D] cursor-pointer shrink-0"
+                className="h-10 w-10 inline-flex items-center justify-center border-2 border-[#101010] hover:bg-[#FFD83D] cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -112,7 +124,7 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#101010]/55 mb-2.5">
                 Top Shipped Projects
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                 {projects.length === 0 ? (
                   <p className="text-xs text-[#101010]/55 sm:col-span-3">
                     Loading featured projects...
@@ -123,10 +135,10 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
                       key={p.id}
                       href={`/projects/${p.id}`}
                       onClick={() => setOpen(false)}
-                      className="block border-2 border-[#101010] p-3 hover:bg-[#FFFBEB] transition-colors"
+                      className="block border-2 border-[#101010] p-3 hover:bg-[#FFFBEB] active:bg-[#FFD83D] transition-colors"
                     >
                       <div className="text-xs font-black truncate">{p.title}</div>
-                      <div className="mt-1 text-[10px] text-[#101010]/70 line-clamp-2">
+                      <div className="mt-1 text-[11px] sm:text-[10px] text-[#101010]/70 line-clamp-2">
                         {p.description}
                       </div>
                     </Link>
@@ -135,12 +147,12 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
               </div>
             </div>
 
-            {/* Instant Actions */}
-            <div className="flex flex-wrap gap-2.5 pt-4 border-t-2 border-[#101010]/15">
+            {/* Instant Actions — 2x2 grid on mobile, row on desktop */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 pt-4 border-t-2 border-[#101010]/15">
               <Link
                 href="/resume"
                 onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#101010] px-4 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-[#FFFFFF] hover:bg-[#2457FF] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 border-2 border-[#101010] bg-[#101010] px-3 sm:px-4 py-3 sm:py-2.5 text-[11px] sm:text-xs font-black uppercase tracking-[0.12em] text-[#FFFFFF] hover:bg-[#2457FF] transition-colors"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Live Resume
@@ -148,7 +160,7 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
               <Link
                 href="/hire"
                 onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFD83D] px-4 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-[#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 border-2 border-[#101010] bg-[#FFD83D] px-3 sm:px-4 py-3 sm:py-2.5 text-[11px] sm:text-xs font-black uppercase tracking-[0.12em] text-[#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors"
               >
                 <Briefcase className="h-3.5 w-3.5" />
                 Hire Me
@@ -156,14 +168,14 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
               <Link
                 href="/systems"
                 onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFFFFF] px-4 py-2.5 text-xs font-black uppercase tracking-[0.14em] hover:bg-[#F3F3F3] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 border-2 border-[#101010] bg-[#FFFFFF] px-3 sm:px-4 py-3 sm:py-2.5 text-[11px] sm:text-xs font-black uppercase tracking-[0.12em] hover:bg-[#F3F3F3] transition-colors"
               >
-                Architecture Map
+                Systems
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
               <a
                 href={`mailto:${email}`}
-                className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFFFFF] px-4 py-2.5 text-xs font-black uppercase tracking-[0.14em] hover:bg-[#F3F3F3] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 border-2 border-[#101010] bg-[#FFFFFF] px-3 sm:px-4 py-3 sm:py-2.5 text-[11px] sm:text-xs font-black uppercase tracking-[0.12em] hover:bg-[#F3F3F3] transition-colors"
               >
                 <Mail className="h-3.5 w-3.5" />
                 Email

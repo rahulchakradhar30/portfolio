@@ -43,51 +43,51 @@ export default function ResumeClient({
   return (
     <div className="min-h-[100dvh] bg-[#FAFAFA] text-[#101010] py-8 px-4 sm:px-6 print:bg-white print:p-0">
       {/* Top Action Bar (hidden when printing) */}
-      <div className="mx-auto max-w-4xl mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="mx-auto max-w-4xl mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] hover:bg-[#FFD83D] transition-colors"
+          className="inline-flex w-fit items-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-4 py-2.5 sm:py-2 text-xs font-black uppercase tracking-[0.16em] hover:bg-[#FFD83D] transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           {content?.resumeUrl && (
             <a
               href={content.resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] hover:bg-[#F3F3F3] transition-colors"
+              className="inline-flex items-center justify-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-3 sm:px-4 py-2.5 sm:py-2 text-[11px] sm:text-xs font-black uppercase tracking-[0.12em] sm:tracking-[0.14em] hover:bg-[#F3F3F3] transition-colors"
             >
-              <Download className="h-4 w-4" />
-              Uploaded PDF
+              <Download className="h-4 w-4 shrink-0" />
+              <span>PDF</span>
             </a>
           )}
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 border-2 border-[#101010] bg-[#101010] px-5 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#FFFFFF] shadow-[4px_4px_0_#2457FF] hover:bg-[#2457FF] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 border-2 border-[#101010] bg-[#101010] px-3 sm:px-5 py-2.5 sm:py-2 text-[11px] sm:text-xs font-black uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#FFFFFF] shadow-[4px_4px_0_#2457FF] hover:bg-[#2457FF] transition-colors cursor-pointer"
           >
-            <Printer className="h-4 w-4" />
-            Print / Save PDF
+            <Printer className="h-4 w-4 shrink-0" />
+            <span>Save PDF</span>
           </button>
         </div>
       </div>
 
       {/* Printable Resume Sheet */}
-      <article className="mx-auto max-w-4xl border-2 border-[#101010] bg-[#FFFFFF] p-6 sm:p-12 shadow-[8px_8px_0_#101010] print:border-0 print:shadow-none print:p-6">
+      <article className="mx-auto max-w-4xl border-2 border-[#101010] bg-[#FFFFFF] p-4 sm:p-12 shadow-[5px_5px_0_#101010] sm:shadow-[8px_8px_0_#101010] print:border-0 print:shadow-none print:p-6 overflow-x-clip">
         {/* Header */}
-        <header className="border-b-4 border-[#101010] pb-6 mb-7">
-          <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-[-0.04em] leading-none">
+        <header className="border-b-4 border-[#101010] pb-5 sm:pb-6 mb-6 sm:mb-7">
+          <h1 className="text-2xl sm:text-5xl font-black uppercase tracking-[-0.04em] leading-[1.02] sm:leading-none break-words">
             {name}
           </h1>
           <p className="mt-2.5 text-sm sm:text-base font-bold text-[#2457FF]">
             {subtitle}
           </p>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#101010]/70">
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-bold uppercase tracking-[0.08em] sm:tracking-[0.1em] text-[#101010]/70">
             <span>{location}</span>
-            <a href={`mailto:${email}`} className="hover:text-[#101010]">
+            <a href={`mailto:${email}`} className="break-all hover:text-[#101010]">
               {email}
             </a>
             <a
