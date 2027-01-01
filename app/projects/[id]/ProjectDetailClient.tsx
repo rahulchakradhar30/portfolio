@@ -42,6 +42,7 @@ export default function ProjectDetailClient({
   const isTheme3 = getActiveThemeMode(content?.themeConfig) === "popart";
   const defaultTab = project.showDetails || project.longDescription ? "details" : "code";
   const [activeTab, setActiveTab] = useState<"details" | "code">(defaultTab);
+  const [viewMode, setViewMode] = useState<"executive" | "technical">("executive");
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -130,9 +131,96 @@ export default function ProjectDetailClient({
             <h1 className="font-bold uppercase leading-[0.9] tracking-[-0.035em] text-[#101010] text-[clamp(2rem,8.2vw,5.6rem)] break-words">
               {project.title}
             </h1>
-            <p className="mt-4 sm:mt-6 max-w-3xl border-l-4 border-[#FF3535] pl-4 sm:pl-6 text-sm sm:text-lg md:text-xl font-medium leading-relaxed text-[#101010]/80">
+            <p className="mt-4 sm:mt-6 max-w-3xl border-l-4 border-[#FF3535] pl-4 sm:pl-6 text-sm sm:text-lg md:text-xl font-medium leading-relaxed text-[#101010]/80 whitespace-pre-line">
               {project.description}
             </p>
+
+            {/* Recruiter TL;DR Switch (Executive vs Technical) */}
+            {(project.problem || project.solution || (project.tech && project.tech.length > 0)) && (
+              <div className="mt-6 border-2 border-[#101010] bg-[#FFFFFF] p-4 sm:p-5 shadow-[5px_5px_0px_#101010]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#101010]/15 pb-3 mb-4">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#101010]/65">
+                    Quick Brief
+                  </span>
+                  <div className="inline-flex border-2 border-[#101010] bg-[#F3F3F3]">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("executive")}
+                      className={`px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] transition-colors cursor-pointer ${
+                        viewMode === "executive"
+                          ? "bg-[#FFD83D] text-[#101010]"
+                          : "text-[#101010]/65 hover:text-[#101010]"
+                      }`}
+                    >
+                      Executive
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("technical")}
+                      className={`px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] border-l-2 border-[#101010] transition-colors cursor-pointer ${
+                        viewMode === "technical"
+                          ? "bg-[#2457FF] text-[#FFFFFF]"
+                          : "text-[#101010]/65 hover:text-[#101010]"
+                      }`}
+                    >
+                      Technical
+                    </button>
+                  </div>
+                </div>
+
+                {viewMode === "executive" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+                    <div>
+                      <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#2457FF] mb-1">
+                        Role & Timeline
+                      </span>
+                      <p className="font-bold text-[#101010]">
+                        {project.role || "Lead Developer"}
+                        {project.timeline ? ` • ${project.timeline}` : ""}
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#FF3535] mb-1">
+                        Outcome / Summary
+                      </span>
+                      <p className="font-medium text-[#101010]/85 whitespace-pre-line leading-relaxed">
+                        {project.solution || project.problem || project.description}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 text-xs sm:text-sm">
+                    {project.problem && (
+                      <div>
+                        <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#FF3535] mb-1">
+                          Technical Challenge
+                        </span>
+                        <p className="font-medium text-[#101010]/85 whitespace-pre-line leading-relaxed">
+                          {project.problem}
+                        </p>
+                      </div>
+                    )}
+                    {Array.isArray(project.tech) && project.tech.length > 0 && (
+                      <div>
+                        <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#2457FF] mb-1.5">
+                          Core Stack
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.tech.map((t) => (
+                            <span
+                              key={t}
+                              className="border border-[#101010] bg-[#F3F3F3] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.1em]"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </motion.div>
 
           {/* Action CTA Row + Spec Sheet Grid */}

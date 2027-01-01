@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowUp, ArrowUpRight, FileText } from "lucide-react";
 import type { PortfolioContent } from "@/app/lib/types";
 import {
   MagneticButton,
@@ -24,6 +25,35 @@ export default function PopOutroFooter({
   const closingHeading = content?.closingHeading?.trim() || "MAKE IT";
   const closingHighlight = content?.closingHighlight?.trim() || "UNFORGETTABLE.";
   const closingCtaLabel = content?.closingCtaLabel?.trim() || "Start a Conversation";
+
+  const [istTime, setIstTime] = useState("");
+  const [resurfacing, setResurfacing] = useState(false);
+
+  useEffect(() => {
+    const tick = () => {
+      try {
+        const formatted = new Intl.DateTimeFormat("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }).format(new Date());
+        setIstTime(formatted.toUpperCase());
+      } catch {
+        setIstTime("");
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const handleResurface = () => {
+    setResurfacing(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.setTimeout(() => setResurfacing(false), 1100);
+  };
 
   return (
     <footer className="relative w-full bg-transparent text-[#101010] overflow-x-clip">
@@ -89,17 +119,46 @@ export default function PopOutroFooter({
             </MagneticButton>
             <button
               type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              aria-label="Scroll to top"
-              className="flex h-12 w-12 items-center justify-center border-2 border-[#101010] bg-[#FFFFFF] pop-shadow-sm hover:bg-[#FFD83D] transition-colors cursor-pointer"
+              onClick={handleResurface}
+              aria-label="Resurface to top"
+              title="Resurface to top"
+              className="flex h-12 w-12 items-center justify-center border-2 border-[#101010] bg-[#FFFFFF] pop-shadow-sm hover:bg-[#FFD83D] active:translate-y-0.5 transition-all cursor-pointer"
             >
               <ArrowUp className="h-5 w-5" />
             </button>
           </div>
         </div>
 
+        {/* Live Studio Telemetry Strip */}
+        <div className="mt-14 pt-6 border-t-2 border-[#101010] flex flex-wrap items-center justify-between gap-4 text-[10px] sm:text-xs font-black uppercase tracking-[0.16em] text-[#101010]/75">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#12B886] animate-pulse" />
+              BLR / IST {istTime || "--:--:--"}
+            </span>
+            <span className="hidden sm:inline text-[#101010]/30">|</span>
+            <span>OCEAN 03 EDITION</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/resume"
+              className="inline-flex items-center gap-1.5 border border-[#101010] bg-[#FFFFFF] px-2.5 py-1 hover:bg-[#FFD83D] transition-colors text-[#101010]"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Live Resume
+            </Link>
+            <Link
+              href="/projects"
+              className="hover:text-[#2457FF] transition-colors"
+            >
+              Projects
+            </Link>
+          </div>
+        </div>
+
         {/* Minimal Footer Line */}
-        <div className="mt-16 pt-8 border-t-2 border-[#101010] text-center">
+        <div className="mt-6 pt-5 border-t border-[#101010]/15 text-center">
           <p className="text-sm sm:text-base font-bold tracking-[-0.01em] text-[#101010]">
             Made with{" "}
             <span
@@ -121,6 +180,38 @@ export default function PopOutroFooter({
           </p>
         </div>
       </div>
+
+      {/* Bubble-rush overlay when resurfacing to top */}
+      <AnimatePresence>
+        {resurfacing && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-[90] overflow-hidden"
+          >
+            {[8, 17, 26, 35, 44, 52, 61, 70, 79, 88, 94].map((left, idx) => (
+              <motion.span
+                key={left}
+                initial={{ opacity: 0.9, y: "102vh", scale: 0.6 }}
+                animate={{ opacity: 0, y: "-12vh", scale: 1.25 }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  duration: 0.78 + (idx % 4) * 0.08,
+                  delay: (idx % 5) * 0.04,
+                  ease: "easeOut",
+                }}
+                className="absolute rounded-full border-2 border-[#101010]"
+                style={{
+                  left: `${left}%`,
+                  width: 12 + (idx % 3) * 8,
+                  height: 12 + (idx % 3) * 8,
+                  backgroundColor:
+                    idx % 3 === 0 ? "#FFD83D" : idx % 3 === 1 ? "#2457FF" : "#FFFFFF",
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
     </footer>
   );
 }

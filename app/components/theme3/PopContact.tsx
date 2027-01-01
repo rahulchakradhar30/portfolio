@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
+  Download,
   Globe,
   Mail,
   MapPin,
@@ -245,7 +246,7 @@ export default function PopContact({
               )}
             </div>
 
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <MagneticButton reducedMotion={reducedMotion}>
                 <Link
                   href="/hire"
@@ -256,6 +257,36 @@ export default function PopContact({
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
               </MagneticButton>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const fullName = content?.heroTitle || "Rahul Chakradhar Perepogu";
+                  const vcard = [
+                    "BEGIN:VCARD",
+                    "VERSION:3.0",
+                    `FN:${fullName}`,
+                    "TITLE:AI/ML Engineer & Full Stack Developer",
+                    `EMAIL;TYPE=INTERNET:${email}`,
+                    `ADR;TYPE=WORK:;;${location};;;`,
+                    "URL:https://rahulchakradhar.dev",
+                    "END:VCARD",
+                  ].join("\r\n");
+                  const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "rahul-chakradhar.vcf";
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-2 border-2 border-[#101010] bg-[#FFFFFF] px-5 py-3.5 text-xs font-black uppercase tracking-[0.16em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#FFD83D] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                Save Contact
+              </button>
             </div>
           </div>
 

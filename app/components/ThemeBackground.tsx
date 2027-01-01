@@ -6,6 +6,7 @@ import PaperBackground from "./PaperBackground";
 import { usePortfolioContent } from "./PortfolioContentProvider";
 import { getActiveThemeMode } from "@/app/lib/themeResolver";
 import PopAntigravityCanvas from "./theme3/PopAntigravityCanvas";
+import PopDepthAtmosphere from "./theme3/PopDepthAtmosphere";
 import PopOceanBackdrop from "./theme3/PopOceanBackdrop";
 import PopOceanAudio from "./theme3/PopOceanAudio";
 import "./theme3/popart-global.css";
@@ -37,6 +38,7 @@ export default function ThemeBackground() {
             backgroundSize: "96px 96px",
           }}
         />
+        <PopDepthAtmosphere />
         <PopOceanBackdrop />
         <PopAntigravityCanvas />
         <PopOceanAudio />
