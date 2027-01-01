@@ -847,6 +847,7 @@ export interface MermaidTourConfig {
   offTopicRefusal: string;
   strictRules: string;
   autoAnalyzeStop: boolean;
+  autoStartAfterIntro?: boolean;
   quickPrompts: string[];
   faqs: TourFaqItem[];
   stops: TourStopConfig[];

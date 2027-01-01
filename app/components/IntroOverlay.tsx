@@ -43,6 +43,19 @@ export default function IntroOverlay({
   const [status, setStatus] = useState<"ssr" | "playing" | "done">("ssr");
   const [heroRevealed, setHeroRevealed] = useState(false);
   const [wishBlocking, setWishBlocking] = useState(false);
+  const tourSignaledRef = useRef(false);
+
+  const isPortfolioVisible = (status === "done" || heroRevealed) && !wishBlocking;
+
+  useEffect(() => {
+    if (!isPortfolioVisible || tourSignaledRef.current) return;
+    tourSignaledRef.current = true;
+    // Small settle beat after intro/wish exit finishes before Pearl greets
+    const t = window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("portfolio-ready-for-tour"));
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [isPortfolioVisible]);
   
   const [phase, setPhase] = useState<"text" | "logo" | "exit" | "complete">("text");
   

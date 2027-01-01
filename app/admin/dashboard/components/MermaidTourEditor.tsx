@@ -114,6 +114,16 @@ export default function MermaidTourEditor({
             />
             Auto-Analyze Stops
           </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={value.autoStartAfterIntro !== false}
+              onChange={(e) =>
+                onChange({ ...value, autoStartAfterIntro: e.target.checked })
+              }
+            />
+            Auto-Start After Intro
+          </label>
         </div>
       </div>
 

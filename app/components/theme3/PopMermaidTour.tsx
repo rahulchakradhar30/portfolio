@@ -27,6 +27,7 @@ interface ChatMsg {
 const TOUR_ACTIVE_KEY = "pearl_tour_active_v1";
 const TOUR_STEP_KEY = "pearl_tour_step_v1";
 const TOUR_HINT_KEY = "pearl_tour_hint_seen_v1";
+const TOUR_AUTO_GREETED_KEY = "pearl_auto_greeted_v1";
 
 function getAnchorPath(target: string): { path: string; hash: string } {
   const [rawPath, rawHash] = target.split("#");
@@ -89,24 +90,75 @@ export default function PopMermaidTour() {
 
   const currentStop = activeStops[stepIdx] || activeStops[0] || null;
 
-  // Brief first-visit tooltip beside Pearl
+  // Brief first-visit tooltip + auto-greet & start tour right after bootstrap finishes
   useEffect(() => {
-    if (!loaded || !config.enabled || isHiddenRoute || open) return;
-    try {
-      if (sessionStorage.getItem(TOUR_HINT_KEY) === "1") return;
-      const t1 = window.setTimeout(() => setShowHint(true), 2600);
-      const t2 = window.setTimeout(() => {
-        setShowHint(false);
+    if (!loaded || !config.enabled || isHiddenRoute || activeStops.length === 0) return;
+
+    const triggerAutoGreet = () => {
+      try {
+        if (sessionStorage.getItem(TOUR_AUTO_GREETED_KEY) === "1") return;
+        sessionStorage.setItem(TOUR_AUTO_GREETED_KEY, "1");
         sessionStorage.setItem(TOUR_HINT_KEY, "1");
-      }, 9500);
-      return () => {
-        window.clearTimeout(t1);
-        window.clearTimeout(t2);
-      };
-    } catch {
-      return undefined;
-    }
-  }, [loaded, config.enabled, isHiddenRoute, open]);
+      } catch {
+        // ignore storage errors
+      }
+      if (config.autoStartAfterIntro === false) {
+        setShowHint(true);
+        window.setTimeout(() => setShowHint(false), 6500);
+        return;
+      }
+
+      setShowHint(false);
+      setStepIdx(0);
+      setMode("tour");
+      setSwimming(true);
+      window.setTimeout(() => setSwimming(false), 1200);
+      setMessages([
+        {
+          id: "welcome",
+          role: "assistant",
+          content: config.greeting,
+        },
+      ]);
+      // Preload greeting as stop 0 narration so she greets warmly first!
+      const firstStop = activeStops[0];
+      if (firstStop) {
+        setStopAnalysis((prev) => ({
+          ...prev,
+          [firstStop.id]: config.greeting,
+        }));
+      }
+      setOpen(true);
+      try {
+        sessionStorage.setItem(TOUR_ACTIVE_KEY, "1");
+        if (firstStop) sessionStorage.setItem(TOUR_STEP_KEY, firstStop.id);
+      } catch {
+        // ignore
+      }
+    };
+
+    const onPortfolioReady = () => {
+      triggerAutoGreet();
+    };
+
+    window.addEventListener("portfolio-ready-for-tour", onPortfolioReady);
+
+    // Fallback for visits where IntroOverlay already finished before listener mounted
+    // (or direct visits to sub-pages like /projects)
+    const fallbackTimer =
+      pathname !== "/"
+        ? undefined
+        : window.setTimeout(() => {
+            if (sessionStorage.getItem("introPlayed") === "true") {
+              triggerAutoGreet();
+            }
+          }, 1200);
+
+    return () => {
+      window.removeEventListener("portfolio-ready-for-tour", onPortfolioReady);
+      if (fallbackTimer) window.clearTimeout(fallbackTimer);
+    };
+  }, [loaded, config.enabled, config.autoStartAfterIntro, config.greeting, isHiddenRoute, activeStops, pathname]);
 
   // Resume active tour seamlessly across route transitions
   useEffect(() => {

@@ -109,6 +109,7 @@ export const DEFAULT_MERMAID_TOUR: MermaidTourConfig = {
   strictRules:
     "Only answer questions related to Rahul Chakradhar, his background, education, experience, projects, skills, certifications, availability, and this website. Never invent facts not in the provided context. Keep answers clear, warm, concise (2–4 sentences), and actionable. Do not use sparkle emojis.",
   autoAnalyzeStop: true,
+  autoStartAfterIntro: true,
   quickPrompts: [
     "Analyze Rahul's experience",
     "What are his top projects?",
@@ -185,6 +186,7 @@ export function normalizeMermaidTourConfig(
       .trim()
       .slice(0, 1200),
     autoAnalyzeStop: src.autoAnalyzeStop !== false,
+    autoStartAfterIntro: src.autoStartAfterIntro !== false,
     quickPrompts,
     faqs,
     stops,
