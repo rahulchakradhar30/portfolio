@@ -588,7 +588,7 @@ export default function FestivalWishCard({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.25, duration: 0.45 }}
                     className={[
-                      "leading-relaxed opacity-90",
+                      "whitespace-pre-line leading-relaxed opacity-90",
                       isCorner
                         ? "text-xs sm:text-sm"
                         : isTakeover
