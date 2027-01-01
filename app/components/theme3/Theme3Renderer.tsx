@@ -17,7 +17,6 @@ import PopCertifications from "./PopCertifications";
 import PopContact from "./PopContact";
 import PopOutroFooter from "./PopOutroFooter";
 import PopMobileDock from "./PopMobileDock";
-import RecruiterModeToggle from "./RecruiterModeToggle";
 import { SectionIndexRule } from "./motion/motionPrimitives";
 import "./theme3.css";
 
@@ -180,7 +179,6 @@ export default function Theme3Renderer({ initialSections = [] }: Theme3RendererP
       />
 
       <PopMobileDock sections={initialSections} />
-      <RecruiterModeToggle content={content} />
     </div>
   );
 }

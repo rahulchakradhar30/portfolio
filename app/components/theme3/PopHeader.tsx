@@ -107,18 +107,6 @@ export default function PopHeader({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              window.dispatchEvent(
-                new KeyboardEvent("keydown", { key: "k", ctrlKey: true })
-              )
-            }
-            aria-label="Open command palette"
-            className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFFFFF] px-2.5 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-[#101010] hover:bg-[#FFD83D] transition-colors cursor-pointer"
-          >
-            ⌘K
-          </button>
           <Link
             href="/proof-mode"
             className="border-2 border-[#101010] bg-[#F3F3F3] px-3.5 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-[#101010] hover:bg-[#FFD83D] transition-colors"
