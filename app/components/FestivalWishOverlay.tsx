@@ -46,18 +46,24 @@ function markWishSeen(wish: FestivalWish) {
 }
 
 interface FestivalWishOverlayProps {
-  /** Only fetch/show after bootstrap intro finishes */
+  /** Only display after bootstrap intro finishes */
   ready: boolean;
+  /** Called whenever a full-screen/modal wish is actively blocking the portfolio */
+  onBlockingChange?: (blocking: boolean) => void;
 }
 
-export default function FestivalWishOverlay({ ready }: FestivalWishOverlayProps) {
+export default function FestivalWishOverlay({
+  ready,
+  onBlockingChange,
+}: FestivalWishOverlayProps) {
   const [wishes, setWishes] = useState<FestivalWish[]>([]);
+  const [fetched, setFetched] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
 
+  // Prefetch immediately during bootstrap so there is ZERO flash between intro and wish card
   useEffect(() => {
-    if (!ready) return;
     let cancelled = false;
 
     const load = async () => {
@@ -67,16 +73,14 @@ export default function FestivalWishOverlay({ ready }: FestivalWishOverlayProps)
         const json = await res.json();
         const active: FestivalWish[] = Array.isArray(json.wishes) ? json.wishes : [];
         const eligible = active.filter(shouldDisplayWish);
-        if (!cancelled && eligible.length > 0) {
+        if (!cancelled) {
           setWishes(eligible);
           setCurrentIndex(0);
-          // Slight breathing beat after intro fade-out completes
-          setTimeout(() => {
-            if (!cancelled) setVisible(true);
-          }, 220);
         }
       } catch {
         // fail silently so portfolio never breaks
+      } finally {
+        if (!cancelled) setFetched(true);
       }
     };
 
@@ -84,13 +88,26 @@ export default function FestivalWishOverlay({ ready }: FestivalWishOverlayProps)
     return () => {
       cancelled = true;
     };
-  }, [ready]);
+  }, []);
 
   const activeWish = wishes[currentIndex] || null;
+  const visible = ready && fetched && !dismissed && activeWish !== null;
+
+  // Notify IntroOverlay whether portfolio should stay tucked behind the wish card
+  useEffect(() => {
+    if (!onBlockingChange) return;
+    if (!fetched) {
+      // Wait briefly for prefetch during intro; don't block if already done
+      onBlockingChange(!ready);
+      return;
+    }
+    const isCorner = activeWish?.design === "corner";
+    onBlockingChange(visible && !isCorner);
+  }, [onBlockingChange, fetched, ready, visible, activeWish?.design]);
 
   const handleClose = useCallback(() => {
     wishes.forEach(markWishSeen);
-    setVisible(false);
+    setDismissed(true);
   }, [wishes]);
 
   const handlePrev = useCallback(() => {

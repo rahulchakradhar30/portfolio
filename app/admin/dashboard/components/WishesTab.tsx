@@ -80,7 +80,7 @@ function createEmptyDraft(presetKey = "diwali"): DraftWish {
     startAt: start.toISOString(),
     endAt: end.toISOString(),
     frequency: "session",
-    autoCloseSec: 0,
+    autoCloseSec: 6,
     priority: 10,
     colors: { ...preset.colors },
   };
@@ -808,7 +808,7 @@ export default function WishesTab() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Auto-Close (s)</label>
+                    <label className={labelCls}>Display Time (s)</label>
                     <input
                       type="number"
                       min={0}

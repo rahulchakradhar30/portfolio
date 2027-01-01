@@ -42,6 +42,7 @@ export default function IntroOverlay({
   // 'done': Intro has finished or was skipped, show homepage normally.
   const [status, setStatus] = useState<"ssr" | "playing" | "done">("ssr");
   const [heroRevealed, setHeroRevealed] = useState(false);
+  const [wishBlocking, setWishBlocking] = useState(false);
   
   const [phase, setPhase] = useState<"text" | "logo" | "exit" | "complete">("text");
   
@@ -240,7 +241,7 @@ export default function IntroOverlay({
       */}
       <div 
         style={
-          status !== "done" && !heroRevealed
+          (status !== "done" && !heroRevealed) || wishBlocking
             ? { display: 'none' } 
             : { display: 'contents' }
         }
@@ -248,7 +249,10 @@ export default function IntroOverlay({
         {children}
       </div>
 
-      <FestivalWishOverlay ready={status === "done" || heroRevealed} />
+      <FestivalWishOverlay
+        ready={status === "done" || heroRevealed}
+        onBlockingChange={setWishBlocking}
+      />
     </>
   );
 }

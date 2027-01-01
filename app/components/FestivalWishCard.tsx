@@ -518,8 +518,8 @@ export default function FestivalWishCard({
                 {/* Header bar with badge + close button */}
                 <div
                   className={[
-                    "flex items-start justify-between gap-3 mb-4",
-                    isTakeover ? "w-full" : "",
+                    "flex items-start gap-3 mb-4",
+                    isTakeover ? "w-full justify-center" : "justify-between",
                   ].join(" ")}
                 >
                   <span
@@ -536,7 +536,7 @@ export default function FestivalWishCard({
                   >
                     {wish.badgeText || wish.title || "FESTIVAL WISH"}
                   </span>
-                  {onClose && renderCloseBtn(false)}
+                  {onClose && !isTakeover && renderCloseBtn(false)}
                 </div>
 
                 {/* Animated word-by-word headline */}
@@ -605,8 +605,10 @@ export default function FestivalWishCard({
               <div className={isTakeover ? "mt-8 w-full max-w-md" : "mt-6 w-full"}>
                 <div
                   className={[
-                    "flex flex-wrap items-center gap-3",
-                    isTakeover ? "justify-center" : "justify-between",
+                    "flex gap-3",
+                    isTakeover
+                      ? "flex-col items-center justify-center gap-5"
+                      : "flex-wrap items-center justify-between",
                   ].join(" ")}
                 >
                   {wish.signature && (
