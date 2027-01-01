@@ -108,7 +108,7 @@ export function PopAbout({
                 reducedMotion={reducedMotion}
                 className="mt-5 sm:mt-10 border-l-[3px] sm:border-l-4 border-[#2457FF] pl-3 sm:pl-7 max-w-2xl space-y-3 sm:space-y-4"
               >
-                <p className="text-[clamp(0.82rem,3.3vw,1.05rem)] sm:text-xl font-bold leading-relaxed text-[#101010]">
+                <p className="whitespace-pre-line text-[clamp(0.82rem,3.3vw,1.05rem)] sm:text-xl font-bold leading-relaxed text-[#101010]">
                   <PopTypewriterText
                     text={body1}
                     cursorColor="#FF3535"
@@ -120,12 +120,12 @@ export function PopAbout({
                   />
                 </p>
                 {body2 && (
-                  <p className="text-sm sm:text-base leading-relaxed text-[#101010]/75">
+                  <p className="whitespace-pre-line text-sm sm:text-base leading-relaxed text-[#101010]/75">
                     {body2}
                   </p>
                 )}
                 {footerNote && (
-                  <p className="pt-2 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#FF3535]">
+                  <p className="whitespace-pre-line pt-2 text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#FF3535]">
                     — {footerNote}
                   </p>
                 )}
@@ -547,7 +547,7 @@ export function PopRoadmap({
                       <GraduationCap className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                       <span>{item.institution}</span>
                     </p>
-                    <p className="mt-2 sm:mt-4 text-[11px] sm:text-sm leading-relaxed text-[#101010]/75">
+                    <p className="whitespace-pre-line mt-2 sm:mt-4 text-[11px] sm:text-sm leading-relaxed text-[#101010]/75">
                       {item.description}
                     </p>
                   </div>

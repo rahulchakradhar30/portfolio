@@ -284,7 +284,7 @@ export default function PopExperience({
 
                         {/* Short Description */}
                         {item.shortDescription && (
-                          <p className="mt-2.5 sm:mt-5 max-w-4xl text-[11px] sm:text-base font-medium leading-snug sm:leading-relaxed text-[#101010]/80 line-clamp-3 sm:line-clamp-none">
+                          <p className="whitespace-pre-line mt-2.5 sm:mt-5 max-w-4xl text-[11px] sm:text-base font-medium leading-snug sm:leading-relaxed text-[#101010]/80 line-clamp-3 sm:line-clamp-none">
                             {item.shortDescription}
                           </p>
                         )}
@@ -302,7 +302,7 @@ export default function PopExperience({
                               <div className="mt-5 space-y-4 border-l-4 border-[#2457FF] bg-[#F3F3F3] p-4 sm:p-5">
                                 {item.detailedDescription &&
                                   item.detailedDescription !== item.shortDescription && (
-                                    <p className="text-sm leading-relaxed text-[#101010]/80">
+                                    <p className="whitespace-pre-line text-sm leading-relaxed text-[#101010]/80">
                                       {item.detailedDescription}
                                     </p>
                                   )}

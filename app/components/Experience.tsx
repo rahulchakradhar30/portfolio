@@ -402,13 +402,13 @@ function ExperienceCard({ item, skillMap, projectMap }: CardProps) {
 
         {/* Short & Detailed Descriptions */}
         {item.shortDescription && (
-          <p className="text-sm sm:text-base text-[var(--foreground)] opacity-90 font-medium leading-relaxed mb-4">
+          <p className="whitespace-pre-line text-sm sm:text-base text-[var(--foreground)] opacity-90 font-medium leading-relaxed mb-4">
             {item.shortDescription}
           </p>
         )}
 
         {item.detailedDescription && (
-          <p className="text-xs sm:text-sm text-[var(--foreground)] opacity-75 leading-relaxed mb-4">
+          <p className="whitespace-pre-line text-xs sm:text-sm text-[var(--foreground)] opacity-75 leading-relaxed mb-4">
             {item.detailedDescription}
           </p>
         )}

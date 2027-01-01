@@ -238,7 +238,7 @@ export default function PopSkills({
                         </h3>
                         {skill.description && (
                           <p
-                            className={`mt-1.5 sm:mt-2.5 leading-relaxed text-[#101010]/75 ${
+                            className={`whitespace-pre-line mt-1.5 sm:mt-2.5 leading-relaxed text-[#101010]/75 ${
                               isHeroSkill
                                 ? "text-[11px] sm:text-base line-clamp-2 sm:line-clamp-none max-w-2xl"
                                 : "hidden sm:block sm:text-sm sm:line-clamp-2"

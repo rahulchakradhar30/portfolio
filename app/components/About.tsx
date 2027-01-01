@@ -112,7 +112,7 @@ export default function About() {
                       {block.label}
                     </div>
                     <h3 className="mt-4 text-3xl font-black tracking-tight">{block.title}</h3>
-                    <p className="mt-4 text-lg leading-relaxed font-medium">{block.copy}</p>
+                    <p className="mt-4 whitespace-pre-line text-lg leading-relaxed font-medium">{block.copy}</p>
                   </motion.div>
                 );
               })}
@@ -156,7 +156,7 @@ export default function About() {
                     </motion.div>
                   ))}
                 </div>
-                <div className="mt-8 rounded-2xl border-2 border-[var(--foreground)] bg-[var(--surface-strong)] p-6 text-base font-bold leading-relaxed text-[var(--foreground)] shadow-[2px_2px_0_0_rgba(42,36,31,0.1)]">
+                <div className="mt-8 whitespace-pre-line rounded-2xl border-2 border-[var(--foreground)] bg-[var(--surface-strong)] p-6 text-base font-bold leading-relaxed text-[var(--foreground)] shadow-[2px_2px_0_0_rgba(42,36,31,0.1)]">
                   {siteCopy.aboutFooter}
                 </div>
               </div>

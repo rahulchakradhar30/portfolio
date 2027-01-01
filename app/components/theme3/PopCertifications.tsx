@@ -257,7 +257,7 @@ export default function PopCertifications({
                             {cert.title}
                           </h3>
                           {cert.description && (
-                            <p className="hidden sm:block mt-2 text-xs sm:text-sm leading-relaxed text-[#101010]/70 line-clamp-2">
+                            <p className="whitespace-pre-line hidden sm:block mt-2 text-xs sm:text-sm leading-relaxed text-[#101010]/70 line-clamp-2">
                               {cert.description}
                             </p>
                           )}

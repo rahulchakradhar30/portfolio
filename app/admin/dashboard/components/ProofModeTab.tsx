@@ -615,7 +615,7 @@ export default function ProofModeTab() {
                 }
               >
                 <div className="space-y-2 text-sm">
-                  <p className="text-[var(--foreground)]/80 font-medium">{item.shortDescription}</p>
+                  <p className="whitespace-pre-line text-[var(--foreground)]/80 font-medium">{item.shortDescription}</p>
                   {linkedProject && (
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] bg-[var(--surface-soft)] px-2.5 py-1 rounded-md border border-[var(--foreground)]/10">
                       <Layers className="h-3.5 w-3.5" /> Associated Project: {linkedProject.title}

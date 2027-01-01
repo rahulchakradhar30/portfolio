@@ -583,11 +583,11 @@ export function PopTypewriterText({
 
   if (reserveSpace) {
     return (
-      <span ref={ref} className={`relative inline-block w-full ${className}`} aria-label={text}>
-        <span aria-hidden="true" className="invisible select-none">
+      <span ref={ref} className={`relative inline-block w-full whitespace-pre-line ${className}`} aria-label={text}>
+        <span aria-hidden="true" className="invisible select-none whitespace-pre-line">
           {text}
         </span>
-        <span aria-hidden="true" className="absolute inset-0">
+        <span aria-hidden="true" className="absolute inset-0 whitespace-pre-line">
           {visibleText || "\u200B"}
           {cursorEl}
         </span>

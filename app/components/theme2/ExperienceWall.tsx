@@ -109,7 +109,7 @@ export default function ExperienceWall() {
               )}
 
               {exp.shortDescription && (
-                <p className="mt-3 text-xs sm:text-sm text-white/70 leading-relaxed">
+                <p className="whitespace-pre-line mt-3 text-xs sm:text-sm text-white/70 leading-relaxed">
                   {exp.shortDescription}
                 </p>
               )}
