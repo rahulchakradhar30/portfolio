@@ -1,4 +1,5 @@
 import type { AIProfile, AITone } from './types';
+import { resolveRuntimeSecret } from './runtimeSecrets';
 
 export const GROQ_MODELS = [
   'openai/gpt-oss-120b',
@@ -74,12 +75,16 @@ export async function callGroqChat(params: {
   maxTokens?: number;
   jsonMode?: boolean;
 }): Promise<GroqResult> {
-  const apiKey = getCleanGroqApiKey();
-  if (!isGroqConfigured()) {
+  const apiKey = await resolveRuntimeSecret('GROQ_API_KEY', true);
+  if (
+    !apiKey ||
+    apiKey === 'gsk_placeholder_get_free_key_from_groq_console' ||
+    apiKey.includes('[SENSITIVE]')
+  ) {
     return {
       ok: false,
       content: '',
-      error: 'GROQ_API_KEY is not configured in environment variables.',
+      error: 'GROQ_API_KEY is not configured. Set it in Admin → Secrets & Env (Instant) or Vercel.',
     };
   }
 

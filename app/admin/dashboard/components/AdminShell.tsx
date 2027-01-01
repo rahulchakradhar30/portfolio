@@ -13,6 +13,7 @@ import {
   FolderKanban,
   Globe,
   Inbox,
+  KeyRound,
   Layers,
   LayoutTemplate,
   LogOut,
@@ -59,6 +60,7 @@ export const ADMIN_TABS: AdminTabDefinition[] = [
   { id: "proofMode", label: "Proof Mode", shortLabel: "Proof", group: "Appearance", icon: ShieldCheck },
 
   { id: "seo", label: "SEO", shortLabel: "SEO", group: "System", icon: Globe },
+  { id: "secrets", label: "Secrets & Env", shortLabel: "Secrets", group: "System", icon: KeyRound },
   { id: "users", label: "Access & Users", shortLabel: "Users", group: "System", icon: Users },
   { id: "activity", label: "Audit Logs", shortLabel: "Logs", group: "System", icon: Activity },
   { id: "settings", label: "Settings", shortLabel: "Settings", group: "System", icon: Settings },

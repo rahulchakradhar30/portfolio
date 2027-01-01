@@ -19,6 +19,7 @@ import UsersTab from "./components/UsersTab";
 import ActivityTab from "./components/ActivityTab";
 import SettingsTab from "./components/SettingsTab";
 import SEOTab from "./components/SEOTab";
+import SecretsTab from "./components/SecretsTab";
 import AnimationsTab from "./components/AnimationsTab";
 import IntroTab from "./components/IntroTab";
 import WishesTab from "./components/WishesTab";
@@ -115,6 +116,7 @@ function AdminDashboardInner() {
         {activeTab === "wishes" && <WishesTab />}
         {activeTab === "proofMode" && <ProofModeTab />}
         {activeTab === "seo" && <SEOTab />}
+        {activeTab === "secrets" && <SecretsTab />}
         {activeTab === "animations" && <AnimationsTab />}
         {activeTab === "themes" && <ThemesTab />}
         {activeTab === "glassmorphism" && <GlassmorphismTab />}

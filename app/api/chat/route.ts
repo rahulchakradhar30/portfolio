@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveRuntimeSecret } from '@/app/lib/runtimeSecrets';
 import { enforceRateLimit } from '@/app/lib/rateLimit';
 import { rejectDisallowedOrigin } from '@/app/lib/security';
 
@@ -85,11 +86,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ content: PRIVACY_REFUSAL_MESSAGE }, { status: 200 });
     }
 
-    // Try Groq API first (tries multiple models for reliability)
-    if (process.env.GROQ_API_KEY && process.env.GROQ_API_KEY !== 'gsk_placeholder_get_free_key_from_groq_console') {
+    // Try Groq API first (uses Instant Runtime Secret override if set, else Vercel env)
+    const groqKey = await resolveRuntimeSecret('GROQ_API_KEY', true);
+    if (
+      groqKey &&
+      groqKey !== 'gsk_placeholder_get_free_key_from_groq_console' &&
+      !groqKey.includes('[SENSITIVE]')
+    ) {
       try {
         console.log('[Chat] Attempting Groq API with multiple models...');
-        const groqResponse = await tryGroqAPI(safeMessages);
+        const groqResponse = await tryGroqAPI(safeMessages, groqKey);
         if (groqResponse) {
           console.log('[Chat] Groq API Success');
           return NextResponse.json({ content: groqResponse });
@@ -126,7 +132,7 @@ export async function POST(request: NextRequest) {
 }
 
 // Groq API with available models (Llama 2, Gemma 2, or latest available)
-async function tryGroqAPI(messages: ChatMessage[]): Promise<string | null> {
+async function tryGroqAPI(messages: ChatMessage[], apiKey: string): Promise<string | null> {
   try {
     // Format messages for Groq
     const formattedMessages = [
@@ -150,7 +156,7 @@ async function tryGroqAPI(messages: ChatMessage[]): Promise<string | null> {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+            'Authorization': `Bearer ${apiKey}`,
           },
           body: JSON.stringify({
             model: model,

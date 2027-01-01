@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { resolveRuntimeSecret } from './runtimeSecrets';
 
 export function getPublicSiteUrl(request?: Request): string {
   if (request) {
@@ -103,11 +104,25 @@ interface SendMailOptions {
   html?: string;
 }
 
+async function getCredentialsAsync() {
+  const emailUser = await resolveRuntimeSecret('EMAIL_USER', false);
+  // Gmail 16-char App Passwords are often copied with spaces — strip them safely
+  const emailPass = await resolveRuntimeSecret('EMAIL_PASS', true);
+
+  if (!emailUser || !emailPass) {
+    return null;
+  }
+  if (emailUser.includes('[SENSITIVE]') || !emailUser.includes('@')) {
+    return null;
+  }
+  return { emailUser, emailPass };
+}
+
 export async function sendMail({ to, subject, text, html }: SendMailOptions) {
-  const creds = getCredentials();
+  const creds = await getCredentialsAsync();
   if (!creds) {
     throw new Error(
-      'SMTP Mail is not configured properly. Set valid EMAIL_USER and 16-character Gmail App Password EMAIL_PASS in Vercel Environment Variables (Production).'
+      'SMTP Mail is not configured properly. Set EMAIL_USER and 16-character Gmail App Password EMAIL_PASS in Admin → Secrets & Env (Instant) or Vercel.'
     );
   }
 
