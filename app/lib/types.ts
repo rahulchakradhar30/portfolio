@@ -833,5 +833,57 @@ export interface AIProfile {
   updatedAt?: string;
 }
 
+// ===== Festival Wishing Card System =====
+export type WishMode = "text" | "text_image" | "image";
+export type WishDesign = "popart" | "glass" | "takeover" | "corner";
+export type WishAnimation = "unfold" | "slam" | "wave" | "float" | "burst";
+export type WishFrequency = "session" | "daily" | "once" | "always";
+export type WishImageAspect = "16:9" | "4:3" | "1:1" | "4:5";
+export type WishParticleType =
+  | "none"
+  | "sparks"
+  | "confetti"
+  | "petals"
+  | "snow"
+  | "stars"
+  | "hearts"
+  | "tricolor";
+
+export interface WishColors {
+  bg: string;
+  surface: string;
+  accent: string;
+  accentSecondary: string;
+  text: string;
+}
+
+export interface FestivalWish {
+  id: string;
+  title: string;
+  presetKey: string;
+  enabled: boolean;
+  mode: WishMode;
+  design: WishDesign;
+  animation: WishAnimation;
+  particleType: WishParticleType;
+  badgeText?: string;
+  headline: string;
+  message: string;
+  signature?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  imageAspect: WishImageAspect;
+  startAt: string; // ISO string
+  endAt: string; // ISO string
+  frequency: WishFrequency;
+  autoCloseSec: number; // 0 = manual close only
+  priority: number;
+  colors: WishColors;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 
 

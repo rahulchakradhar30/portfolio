@@ -35,7 +35,7 @@ function LoginBackground() {
     <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
       {/* Primary radial glow */}
       <div
-        className="absolute animate-float-slow"
+        className="absolute"
         style={{
           top: '-8%',
           right: '-6%',
@@ -57,7 +57,6 @@ function LoginBackground() {
           borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(141,107,78,0.16) 0%, transparent 70%)',
           filter: 'blur(80px)',
-          animation: 'floatSlow 7s ease-in-out infinite reverse',
         }}
       />
       {/* Subtle grid pattern */}

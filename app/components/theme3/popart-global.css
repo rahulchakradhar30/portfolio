@@ -909,3 +909,40 @@ html[data-theme-mode="popart"] footer [class*="rounded-full"][class*="border-"],
 html[data-theme-mode="popart"] main [class*="popart-halftone"] {
   animation: pop-zg-badge 6.6s ease-in-out infinite;
 }
+
+/* ==========================================================================
+   ADMIN STATIC WORKSPACE — HARD DISABLE ALL THEME 03 OCEAN / FLOAT MOTION
+   ========================================================================== */
+html[data-theme-mode="popart"] .admin-static-workspace,
+html[data-theme-mode="popart"] .admin-static-workspace main,
+html[data-theme-mode="popart"] .admin-static-workspace main *,
+html[data-theme-mode="popart"] .admin-static-workspace section,
+html[data-theme-mode="popart"] .admin-static-workspace section *,
+html[data-theme-mode="popart"] .admin-static-workspace article,
+html[data-theme-mode="popart"] .admin-static-workspace article *,
+html[data-theme-mode="popart"] .admin-static-workspace h1,
+html[data-theme-mode="popart"] .admin-static-workspace h2,
+html[data-theme-mode="popart"] .admin-static-workspace h3,
+html[data-theme-mode="popart"] .admin-static-workspace p,
+html[data-theme-mode="popart"] .admin-static-workspace a,
+html[data-theme-mode="popart"] .admin-static-workspace button,
+html[data-theme-mode="popart"] .admin-static-workspace img,
+html[data-theme-mode="popart"] .admin-static-workspace [class*="pop-shadow-"],
+html[data-theme-mode="popart"] .admin-static-workspace [class*="rounded-full"][class*="border-"],
+html[data-theme-mode="popart"] .admin-static-workspace [class*="popart-halftone"] {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+html[data-theme-mode="popart"] .admin-static-workspace .animate-spin {
+  animation: spin 1s linear infinite !important;
+}
+
+html[data-theme-mode="popart"] .admin-static-workspace .animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+}
+
+html[data-theme-mode="popart"] .admin-static-workspace main,
+html[data-theme-mode="popart"] .admin-static-workspace {
+  background-color: #fafafa !important;
+}

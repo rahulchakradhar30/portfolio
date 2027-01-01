@@ -20,6 +20,7 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  PartyPopper,
   Search,
   Settings,
   ShieldCheck,
@@ -54,6 +55,7 @@ export const ADMIN_TABS: AdminTabDefinition[] = [
   { id: "glassmorphism", label: "Surface & Glass", shortLabel: "Glass", group: "Appearance", icon: SlidersHorizontal },
   { id: "animations", label: "Motion", shortLabel: "Motion", group: "Appearance", icon: Sparkles },
   { id: "intro", label: "Intro Sequence", shortLabel: "Intro", group: "Appearance", icon: Film },
+  { id: "wishes", label: "Festival Wishes", shortLabel: "Wishes", group: "Appearance", icon: PartyPopper },
   { id: "proofMode", label: "Proof Mode", shortLabel: "Proof", group: "Appearance", icon: ShieldCheck },
 
   { id: "seo", label: "SEO", shortLabel: "SEO", group: "System", icon: Globe },

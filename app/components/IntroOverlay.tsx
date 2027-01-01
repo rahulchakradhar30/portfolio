@@ -9,6 +9,7 @@ import { PRIMARY_NAME } from "@/app/lib/seoSchemas";
 import { getActiveThemeMode } from "@/app/lib/themeResolver";
 import type { ThemeMode } from "@/app/lib/types";
 import PopIntro from "./theme3/PopIntro";
+import FestivalWishOverlay from "./FestivalWishOverlay";
 import styles from "./IntroOverlay.module.css";
 
 interface IntroOverlayProps {
@@ -246,6 +247,8 @@ export default function IntroOverlay({
       >
         {children}
       </div>
+
+      <FestivalWishOverlay ready={status === "done" || heroRevealed} />
     </>
   );
 }
