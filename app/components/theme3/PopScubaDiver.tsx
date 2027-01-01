@@ -13,6 +13,17 @@ import React, { useEffect, useRef } from "react";
  */
 export default function PopScubaDiver() {
   const diverRef = useRef<HTMLDivElement>(null);
+  const tapCountRef = useRef(0);
+  const [eggFound, setEggFound] = React.useState(false);
+
+  const handleDiverClick = () => {
+    tapCountRef.current += 1;
+    if (tapCountRef.current >= 3) {
+      tapCountRef.current = 0;
+      setEggFound(true);
+      window.setTimeout(() => setEggFound(false), 5500);
+    }
+  };
 
   useEffect(() => {
     const el = diverRef.current;
@@ -98,10 +109,13 @@ export default function PopScubaDiver() {
   }, []);
 
   return (
-    <div
-      ref={diverRef}
-      className="fixed top-0 left-0 z-[-1] pointer-events-none select-none opacity-[0.25] sm:opacity-[0.34] will-change-transform"
-    >
+    <>
+      <div
+        ref={diverRef}
+        onClick={handleDiverClick}
+        title="Curious?"
+        className="fixed top-0 left-0 z-[-1] pointer-events-auto cursor-pointer select-none opacity-[0.25] sm:opacity-[0.34] will-change-transform"
+      >
       {/* Exhaled Regulator Bubble Plume (auto-flips with diver direction!) */}
       <div
         aria-hidden="true"
@@ -337,5 +351,21 @@ export default function PopScubaDiver() {
         <circle cx="57" cy="30" r="2.2" fill="#FFFFFF" stroke="#101010" strokeWidth="1.2" />
       </svg>
     </div>
+
+    {eggFound && (
+      <div
+        role="status"
+        className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] border-2 border-[#101010] bg-[#FFD83D] px-5 py-3 text-center shadow-[6px_6px_0_#101010]"
+      >
+        <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.14em] text-[#101010]">
+          Deep-Sea Explorer Found! Mention{" "}
+          <span className="bg-[#101010] text-[#FFD83D] px-1.5 py-0.5 mx-0.5 font-mono">
+            DIVER03
+          </span>{" "}
+          in the contact form.
+        </p>
+      </div>
+    )}
+    </>
   );
 }

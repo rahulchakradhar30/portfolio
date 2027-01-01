@@ -530,6 +530,19 @@ export default function PopOceanAudio() {
     else unmuteAudio();
   };
 
+  // Resurface bubble-rush SFX trigger from PopOutroFooter Back-to-Top button
+  useEffect(() => {
+    if (isHiddenRoute) return;
+    const onResurface = () => {
+      if (mutedRef.current || !engineRef.current || engineRef.current.ctx.state !== "running") return;
+      engineRef.current.playWaterClick();
+      window.setTimeout(() => engineRef.current?.playWaterClick(), 140);
+      window.setTimeout(() => engineRef.current?.playWaterClick(), 290);
+    };
+    window.addEventListener("ocean-resurface-sfx", onResurface);
+    return () => window.removeEventListener("ocean-resurface-sfx", onResurface);
+  }, [isHiddenRoute]);
+
   // Attempt immediate autoplay on mount + first-gesture unlock if browser blocks autoplay
   useEffect(() => {
     if (isHiddenRoute) return;

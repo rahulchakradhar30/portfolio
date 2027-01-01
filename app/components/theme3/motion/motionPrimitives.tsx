@@ -407,10 +407,24 @@ export function SectionIndexRule({
   accent = "#2457FF",
   reducedMotion = false,
 }: SectionIndexRuleProps) {
+  const [unit, setUnit] = React.useState<"m" | "ft" | "layer">("m");
   const numIdx = Math.max(1, parseInt(index, 10) || 1);
   const depthMeters = numIdx * 120;
+  const depthFeet = Math.round(depthMeters * 3.28084);
+  const depthLayer =
+    depthMeters <= 240
+      ? "SUNLIT"
+      : depthMeters <= 480
+      ? "TWILIGHT"
+      : depthMeters <= 720
+      ? "MIDNIGHT"
+      : "ABYSS";
   const ticks = 7;
   const activeTick = Math.min(ticks - 1, numIdx - 1);
+
+  const cycleUnit = () => {
+    setUnit((prev) => (prev === "m" ? "ft" : prev === "ft" ? "layer" : "m"));
+  };
 
   return (
     <div className="mb-6 sm:mb-10 md:mb-14">
@@ -434,10 +448,13 @@ export function SectionIndexRule({
             style={{ backgroundColor: accent }}
           />
         </div>
-        {/* Nautical Ocean Depth Scale */}
-        <div
-          aria-label={`Ocean depth ${depthMeters} meters`}
-          className="flex items-center gap-2 sm:gap-3 shrink-0"
+        {/* Interactive Nautical Ocean Depth Scale (click to cycle M / FT / LAYER) */}
+        <button
+          type="button"
+          onClick={cycleUnit}
+          title="Click to toggle Meters / Feet / Ocean Layer"
+          aria-label={`Ocean depth ${depthMeters} meters. Click to switch units.`}
+          className="flex items-center gap-2 sm:gap-3 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
         >
           <div className="flex items-end gap-[3px] sm:gap-[4px]" aria-hidden="true">
             {Array.from({ length: ticks }).map((_, i) => {
@@ -464,8 +481,18 @@ export function SectionIndexRule({
               );
             })}
           </div>
-          <OdometerDepth value={depthMeters} reducedMotion={reducedMotion} />
-        </div>
+          {unit === "m" ? (
+            <OdometerDepth value={depthMeters} reducedMotion={reducedMotion} />
+          ) : unit === "ft" ? (
+            <span className="font-mono text-[10px] sm:text-xs font-black tracking-[0.12em] text-[#101010]">
+              -{depthFeet}FT
+            </span>
+          ) : (
+            <span className="font-mono text-[10px] sm:text-xs font-black tracking-[0.12em] text-[#2457FF]">
+              {depthLayer}
+            </span>
+          )}
+        </button>
       </div>
       {reducedMotion ? (
         <div className="h-[2px] w-full bg-[#101010]" />

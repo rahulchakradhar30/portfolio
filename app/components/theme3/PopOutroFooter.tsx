@@ -51,6 +51,7 @@ export default function PopOutroFooter({
 
   const handleResurface = () => {
     setResurfacing(true);
+    window.dispatchEvent(new CustomEvent("ocean-resurface-sfx"));
     window.scrollTo({ top: 0, behavior: "smooth" });
     window.setTimeout(() => setResurfacing(false), 1100);
   };
@@ -147,6 +148,12 @@ export default function PopOutroFooter({
             >
               <FileText className="h-3.5 w-3.5" />
               Live Resume
+            </Link>
+            <Link
+              href="/lab"
+              className="hover:text-[#2457FF] transition-colors"
+            >
+              Build Log
             </Link>
             <Link
               href="/projects"

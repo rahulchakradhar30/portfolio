@@ -946,3 +946,15 @@ html[data-theme-mode="popart"] .admin-static-workspace main,
 html[data-theme-mode="popart"] .admin-static-workspace {
   background-color: #fafafa !important;
 }
+
+/* Tactile Ink-Snap Press States for Theme 03 public cards, buttons & badges */
+html[data-theme-mode="popart"] main article:active,
+html[data-theme-mode="popart"] main .paper-card:active,
+html[data-theme-mode="popart"] main .paper-button:active,
+html[data-theme-mode="popart"] main .paper-button-primary:active,
+html[data-theme-mode="popart"] main section a[class*="pop-shadow-"]:active,
+html[data-theme-mode="popart"] main section button[class*="pop-shadow-"]:active {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0px #101010 !important;
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
