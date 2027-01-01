@@ -822,6 +822,36 @@ export interface AIPromptPreset {
   prompt: string;
 }
 
+export interface TourStopConfig {
+  id: string;
+  title: string;
+  target: string; // e.g. "/#experience", "/projects", "/systems", "/resume"
+  sectionId?: string; // DOM id to scroll & highlight, e.g. "experience"
+  narration: string; // Intro / fallback summary when Pearl arrives here
+  aiPromptHint?: string; // Tells Groq what to analyze about this stop
+  ctaLabel?: string;
+  ctaHref?: string;
+  enabled: boolean;
+}
+
+export interface TourFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface MermaidTourConfig {
+  enabled: boolean;
+  name: string;
+  greeting: string;
+  offTopicRefusal: string;
+  strictRules: string;
+  autoAnalyzeStop: boolean;
+  quickPrompts: string[];
+  faqs: TourFaqItem[];
+  stops: TourStopConfig[];
+}
+
 export interface AIProfile {
   personaName: string;
   roleTagline: string;
@@ -833,6 +863,7 @@ export interface AIProfile {
   includePortfolioContext: boolean;
   examples: AIExampleSnippet[];
   promptLibrary: AIPromptPreset[];
+  mermaidTour?: MermaidTourConfig;
   updatedAt?: string;
 }
 

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/app/lib/firebaseAdmin';
 import { assertAdminSession } from '@/app/lib/adminAuth';
-import { DEFAULT_AI_PROFILE, isGroqConfigured } from '@/app/lib/groq';
+import { DEFAULT_AI_PROFILE } from '@/app/lib/groq';
+import { normalizeMermaidTourConfig } from '@/app/lib/mermaidTourDefaults';
+import { resolveRuntimeSecret } from '@/app/lib/runtimeSecrets';
 import type { AIProfile } from '@/app/lib/types';
 
 const DOC_COLLECTION = 'site_settings';
@@ -23,12 +25,20 @@ export async function GET(request: NextRequest) {
       promptLibrary: Array.isArray(stored.promptLibrary)
         ? stored.promptLibrary
         : DEFAULT_AI_PROFILE.promptLibrary,
+      mermaidTour: normalizeMermaidTourConfig(stored.mermaidTour),
     };
+
+    const groqKey = await resolveRuntimeSecret('GROQ_API_KEY', true);
+    const groqConfigured = Boolean(
+      groqKey &&
+        groqKey !== 'gsk_placeholder_get_free_key_from_groq_console' &&
+        !groqKey.includes('[SENSITIVE]')
+    );
 
     return NextResponse.json({
       success: true,
       profile,
-      groqConfigured: isGroqConfigured(),
+      groqConfigured,
     });
   } catch (error) {
     console.error('[AI Profile GET]', error);
@@ -73,16 +83,24 @@ export async function PUT(request: NextRequest) {
               prompt: String(p.prompt || '').trim().slice(0, 800),
             }))
         : [],
+      mermaidTour: normalizeMermaidTourConfig(body.mermaidTour),
       updatedAt: new Date().toISOString(),
     };
 
     const db = getAdminDb();
     await db.collection(DOC_COLLECTION).doc(DOC_ID).set(profile, { merge: true });
 
+    const groqKey = await resolveRuntimeSecret('GROQ_API_KEY', true);
+    const groqConfigured = Boolean(
+      groqKey &&
+        groqKey !== 'gsk_placeholder_get_free_key_from_groq_console' &&
+        !groqKey.includes('[SENSITIVE]')
+    );
+
     return NextResponse.json({
       success: true,
       profile,
-      groqConfigured: isGroqConfigured(),
+      groqConfigured,
     });
   } catch (error) {
     console.error('[AI Profile PUT]', error);

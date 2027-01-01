@@ -11,6 +11,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { AIProfile, AITone } from "@/app/lib/types";
+import { DEFAULT_MERMAID_TOUR, normalizeMermaidTourConfig } from "@/app/lib/mermaidTourDefaults";
+import MermaidTourEditor from "./MermaidTourEditor";
 
 const DEFAULT_PROFILE: AIProfile = {
   personaName: "Rahul Chakradhar",
@@ -23,6 +25,7 @@ const DEFAULT_PROFILE: AIProfile = {
   includePortfolioContext: true,
   examples: [],
   promptLibrary: [],
+  mermaidTour: DEFAULT_MERMAID_TOUR,
 };
 
 export default function AIBrainSection() {
@@ -41,7 +44,10 @@ export default function AIBrainSection() {
         const res = await fetch("/api/admin/ai-profile");
         const data = await res.json();
         if (data.success && data.profile) {
-          setProfile(data.profile);
+          setProfile({
+            ...data.profile,
+            mermaidTour: normalizeMermaidTourConfig(data.profile.mermaidTour),
+          });
           setGroqConfigured(Boolean(data.groqConfigured));
         }
       } catch {
@@ -298,6 +304,11 @@ export default function AIBrainSection() {
               </button>
             </div>
           </div>
+
+          <MermaidTourEditor
+            value={profile.mermaidTour || DEFAULT_MERMAID_TOUR}
+            onChange={(next) => setProfile((prev) => ({ ...prev, mermaidTour: next }))}
+          />
 
           {status && (
             <div

@@ -10,6 +10,7 @@ import PopDepthAtmosphere from "./theme3/PopDepthAtmosphere";
 import PopOceanBackdrop from "./theme3/PopOceanBackdrop";
 import PopOceanAudio from "./theme3/PopOceanAudio";
 import PopWaterRipple from "./theme3/PopWaterRipple";
+import PopMermaidTour from "./theme3/PopMermaidTour";
 import "./theme3/popart-global.css";
 
 export default function ThemeBackground() {
@@ -44,6 +45,7 @@ export default function ThemeBackground() {
         <PopAntigravityCanvas />
         <PopWaterRipple />
         <PopOceanAudio />
+        <PopMermaidTour />
       </>
     );
   }
