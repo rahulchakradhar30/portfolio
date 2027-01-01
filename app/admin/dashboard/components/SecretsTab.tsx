@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { startAuthentication } from "@simplewebauthn/browser";
 import {
   Check,
   Cloud,
   KeyRound,
+  Lock,
   RefreshCw,
   Rocket,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Zap,
 } from "lucide-react";
 
@@ -48,22 +52,37 @@ const INSTANT_META: Record<
   },
 };
 
-export default function SecretsTab() {
-  const [section, setSection] = useState<SubSection>("instant");
+function formatCountdown(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
 
-  // Instant runtime secrets state
+export default function SecretsTab() {
+  // Vault Gate state
+  const [vaultChecking, setVaultChecking] = useState(true);
+  const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const [vaultMethods, setVaultMethods] = useState<string[]>([]);
+  const [vaultExpMs, setVaultExpMs] = useState<number | null>(null);
+  const [remainingSec, setRemainingSec] = useState(0);
+  const [unlocking, setUnlocking] = useState(false);
+  const [totpCode, setTotpCode] = useState("");
+  const [vaultError, setVaultError] = useState<string | null>(null);
+
+  // Content state
+  const [section, setSection] = useState<SubSection>("instant");
   const [encryptionReady, setEncryptionReady] = useState(true);
   const [instantSecrets, setInstantSecrets] = useState<InstantSecretItem[]>([]);
-  const [instantLoading, setInstantLoading] = useState(true);
+  const [instantLoading, setInstantLoading] = useState(false);
   const [draftValues, setDraftValues] = useState<Record<string, string>>({});
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  // Full Control Vercel state
   const [vercelConfigured, setVercelConfigured] = useState(false);
   const [vercelHasToken, setVercelHasToken] = useState(false);
   const [vercelHasProjectId, setVercelHasProjectId] = useState(false);
   const [vercelEnvs, setVercelEnvs] = useState<VercelEnvItem[]>([]);
-  const [vercelLoading, setVercelLoading] = useState(true);
+  const [vercelLoading, setVercelLoading] = useState(false);
   const [vKey, setVKey] = useState("");
   const [vVal, setVVal] = useState("");
   const [vTargets, setVTargets] = useState<string[]>(["production"]);
@@ -78,11 +97,67 @@ export default function SecretsTab() {
     setTimeout(() => setNotice(null), 3200);
   };
 
+  const lockLocal = useCallback((msg?: string) => {
+    setVaultUnlocked(false);
+    setVaultExpMs(null);
+    setRemainingSec(0);
+    setInstantSecrets([]);
+    setVercelEnvs([]);
+    if (msg) setVaultError(msg);
+  }, []);
+
+  const checkVault = useCallback(async () => {
+    setVaultChecking(true);
+    try {
+      const res = await fetch("/api/admin/secrets/vault", { cache: "no-store" });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setVaultMethods(Array.isArray(json.usableMethods) ? json.usableMethods : []);
+        if (json.unlocked && typeof json.remainingSec === "number") {
+          setVaultUnlocked(true);
+          setVaultExpMs(Date.now() + json.remainingSec * 1000);
+          setRemainingSec(json.remainingSec);
+        } else {
+          setVaultUnlocked(false);
+          setVaultExpMs(null);
+          setRemainingSec(0);
+        }
+      }
+    } catch {
+      setVaultError("Unable to check vault status.");
+    } finally {
+      setVaultChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkVault();
+  }, [checkVault]);
+
+  // Live 10-minute auto-lock countdown
+  useEffect(() => {
+    if (!vaultUnlocked || !vaultExpMs) return;
+    const tick = () => {
+      const left = Math.max(0, Math.floor((vaultExpMs - Date.now()) / 1000));
+      setRemainingSec(left);
+      if (left <= 0) {
+        lockLocal("Vault session expired. Please verify again.");
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [vaultUnlocked, vaultExpMs, lockLocal]);
+
   const loadInstant = useCallback(async () => {
     setInstantLoading(true);
     try {
       const res = await fetch("/api/admin/secrets/instant", { cache: "no-store" });
       const json = await res.json();
+      if (res.status === 403 && json.code === "VAULT_LOCKED") {
+        lockLocal("Vault locked. Verify again to continue.");
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || "Failed to load runtime keys.");
         return;
@@ -94,13 +169,17 @@ export default function SecretsTab() {
     } finally {
       setInstantLoading(false);
     }
-  }, []);
+  }, [lockLocal]);
 
   const loadVercel = useCallback(async () => {
     setVercelLoading(true);
     try {
       const res = await fetch("/api/admin/secrets/vercel", { cache: "no-store" });
       const json = await res.json();
+      if (res.status === 403 && json.code === "VAULT_LOCKED") {
+        lockLocal("Vault locked. Verify again to continue.");
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || "Failed to load Vercel environment variables.");
         return;
@@ -114,12 +193,84 @@ export default function SecretsTab() {
     } finally {
       setVercelLoading(false);
     }
-  }, []);
+  }, [lockLocal]);
 
   useEffect(() => {
-    loadInstant();
-    loadVercel();
-  }, [loadInstant, loadVercel]);
+    if (vaultUnlocked) {
+      loadInstant();
+      loadVercel();
+    }
+  }, [vaultUnlocked, loadInstant, loadVercel]);
+
+  const handleUnlockTotp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = totpCode.replace(/\s+/g, "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      setVaultError("Enter a valid 6-digit Authenticator code.");
+      return;
+    }
+    setUnlocking(true);
+    setVaultError(null);
+    try {
+      const res = await fetch("/api/admin/secrets/vault", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "totp", code }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setVaultError(json.error || "Verification failed.");
+        return;
+      }
+      setTotpCode("");
+      await checkVault();
+    } catch {
+      setVaultError("Network error during verification.");
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  const handleUnlockPasskey = async () => {
+    setUnlocking(true);
+    setVaultError(null);
+    try {
+      const optRes = await fetch("/api/admin/secrets/vault", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "passkey_options" }),
+      });
+      const optJson = await optRes.json();
+      if (!optRes.ok || !optJson.success || !optJson.options) {
+        setVaultError(optJson.error || "Could not start Passkey verification.");
+        return;
+      }
+
+      const assertion = await startAuthentication({ optionsJSON: optJson.options });
+
+      const verifyRes = await fetch("/api/admin/secrets/vault", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "passkey_verify", authResponse: assertion }),
+      });
+      const verifyJson = await verifyRes.json();
+      if (!verifyRes.ok || !verifyJson.success) {
+        setVaultError(verifyJson.error || "Passkey verification failed.");
+        return;
+      }
+      await checkVault();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Passkey prompt cancelled.";
+      setVaultError(msg);
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  const handleManualLock = async () => {
+    await fetch("/api/admin/secrets/vault", { method: "DELETE" }).catch(() => {});
+    lockLocal();
+  };
 
   const handleSaveInstant = async (key: InstantSecretItem["key"]) => {
     const value = (draftValues[key] || "").trim();
@@ -136,6 +287,10 @@ export default function SecretsTab() {
         body: JSON.stringify({ key, value }),
       });
       const json = await res.json();
+      if (res.status === 403 && json.code === "VAULT_LOCKED") {
+        lockLocal("Vault expired. Verify again to save.");
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || "Failed to rotate key.");
         return;
@@ -160,6 +315,10 @@ export default function SecretsTab() {
         body: JSON.stringify({ key }),
       });
       const json = await res.json();
+      if (res.status === 403 && json.code === "VAULT_LOCKED") {
+        lockLocal("Vault expired. Verify again.");
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || "Failed to revert key.");
         return;
@@ -202,6 +361,10 @@ export default function SecretsTab() {
         }),
       });
       const json = await res.json();
+      if (res.status === 403 && json.code === "VAULT_LOCKED") {
+        lockLocal("Vault expired. Verify again.");
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || "Failed to save Vercel variable.");
         return;
@@ -224,6 +387,10 @@ export default function SecretsTab() {
     try {
       const res = await fetch("/api/admin/secrets/vercel", { method: "PUT" });
       const json = await res.json();
+      if (res.status === 403 && json.code === "VAULT_LOCKED") {
+        lockLocal("Vault expired. Verify again.");
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || "Failed to trigger redeploy.");
         return;
@@ -236,29 +403,142 @@ export default function SecretsTab() {
     }
   };
 
+  // ── LOCKED VAULT GATE ────────────────────────────────────────────────────
+  if (vaultChecking) {
+    return (
+      <div className="py-16 text-center text-sm font-bold text-[var(--foreground)]/60">
+        Checking vault status...
+      </div>
+    );
+  }
+
+  if (!vaultUnlocked) {
+    const hasPasskey = vaultMethods.includes("PASSKEY");
+    const hasTotp = vaultMethods.includes("TOTP");
+
+    return (
+      <div className="space-y-6">
+        <div className="border-b border-[var(--foreground)]/12 pb-4">
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--foreground)]">
+            Secrets & Env
+          </h1>
+        </div>
+
+        <div className="mx-auto max-w-md border border-[var(--foreground)]/20 bg-white p-6 sm:p-8 space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center border border-[#111111] bg-[#FFD83D] shrink-0">
+              <Lock className="h-5 w-5 text-[#111111]" />
+            </div>
+            <div>
+              <h2 className="text-base font-black tracking-tight">Vault Locked</h2>
+              <p className="text-xs text-[var(--foreground)]/60">
+                10-minute IP & device-bound step-up session
+              </p>
+            </div>
+          </div>
+
+          {vaultError && (
+            <div className="flex items-start gap-2 border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-600">
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{vaultError}</span>
+            </div>
+          )}
+
+          {hasPasskey && (
+            <button
+              type="button"
+              disabled={unlocking}
+              onClick={handleUnlockPasskey}
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#111111] px-4 py-3 text-xs font-black uppercase tracking-wider text-white cursor-pointer disabled:opacity-50"
+            >
+              <KeyRound className="h-4 w-4" />
+              {unlocking ? "Verifying..." : "Unlock with Passkey"}
+            </button>
+          )}
+
+          {hasPasskey && hasTotp && (
+            <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)]/40">
+              <span className="h-px flex-1 bg-[var(--foreground)]/12" />
+              or
+              <span className="h-px flex-1 bg-[var(--foreground)]/12" />
+            </div>
+          )}
+
+          {hasTotp && (
+            <form onSubmit={handleUnlockTotp} className="space-y-3">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--foreground)]/65">
+                <Smartphone className="h-3.5 w-3.5" />
+                Authenticator Code
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                placeholder="000000"
+                className="w-full border border-[var(--foreground)]/20 px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[0.35em] outline-none focus:border-[#2457FF]"
+              />
+              <button
+                type="submit"
+                disabled={unlocking || totpCode.length !== 6}
+                className="w-full border border-[#111111] bg-white px-4 py-2.5 text-xs font-black uppercase tracking-wider text-[#111111] hover:bg-[#FFD83D] cursor-pointer disabled:opacity-45"
+              >
+                {unlocking ? "Verifying..." : "Unlock with Authenticator"}
+              </button>
+            </form>
+          )}
+
+          {!hasPasskey && !hasTotp && (
+            <div className="border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs font-medium text-amber-900">
+              Register a <strong>Passkey</strong> or enable{" "}
+              <strong>Google Authenticator (TOTP)</strong> in Admin → Settings before
+              unlocking Secrets & Env.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── UNLOCKED VAULT WORKSPACE ─────────────────────────────────────────────
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header with live Vault countdown & manual lock */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--foreground)]/12 pb-4">
         <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--foreground)]">
           Secrets & Env
         </h1>
-        <button
-          type="button"
-          onClick={() => {
-            setError(null);
-            if (section === "instant") loadInstant();
-            else loadVercel();
-          }}
-          className="inline-flex items-center gap-1.5 border border-[var(--foreground)]/20 px-3 py-2 text-xs font-bold uppercase tracking-wider hover:bg-[var(--foreground)]/5 cursor-pointer"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${
-              instantLoading || vercelLoading ? "animate-spin" : ""
-            }`}
-          />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-emerald-700">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {formatCountdown(remainingSec)}
+          </span>
+          <button
+            type="button"
+            onClick={handleManualLock}
+            className="inline-flex items-center gap-1.5 border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-red-700 cursor-pointer hover:bg-red-500/20"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Lock Vault
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              if (section === "instant") loadInstant();
+              else loadVercel();
+            }}
+            className="inline-flex items-center gap-1.5 border border-[var(--foreground)]/20 px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-[var(--foreground)]/5 cursor-pointer"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${
+                instantLoading || vercelLoading ? "animate-spin" : ""
+              }`}
+            />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Subsection Switcher */}
@@ -426,13 +706,21 @@ export default function SecretsTab() {
               <div className="space-y-2 text-xs font-mono">
                 <div className="flex items-center justify-between border border-[var(--foreground)]/10 px-3 py-2">
                   <span>VERCEL_TOKEN</span>
-                  <span className={vercelHasToken ? "text-emerald-600 font-bold" : "text-red-500 font-bold"}>
+                  <span
+                    className={
+                      vercelHasToken ? "text-emerald-600 font-bold" : "text-red-500 font-bold"
+                    }
+                  >
                     {vercelHasToken ? "SET" : "MISSING"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border border-[var(--foreground)]/10 px-3 py-2">
                   <span>VERCEL_PROJECT_ID</span>
-                  <span className={vercelHasProjectId ? "text-emerald-600 font-bold" : "text-red-500 font-bold"}>
+                  <span
+                    className={
+                      vercelHasProjectId ? "text-emerald-600 font-bold" : "text-red-500 font-bold"
+                    }
+                  >
                     {vercelHasProjectId ? "SET" : "MISSING"}
                   </span>
                 </div>
@@ -448,7 +736,6 @@ export default function SecretsTab() {
             </div>
           ) : (
             <>
-              {/* Upsert Form */}
               <div className="border border-[var(--foreground)]/15 bg-white p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-black uppercase tracking-wider">
@@ -512,7 +799,6 @@ export default function SecretsTab() {
                 </div>
               </div>
 
-              {/* Masked Variable List */}
               <div className="border border-[var(--foreground)]/15 bg-white overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[var(--foreground)]/12 bg-[#FAFAFA] text-[10px] uppercase tracking-wider text-[var(--foreground)]/60">

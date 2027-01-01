@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertAdminSession } from '@/app/lib/adminAuth';
 import { logAdminAudit } from '@/app/lib/adminAudit';
-import { enforceRateLimit } from '@/app/lib/rateLimit';
+import { enforceRateLimit, getClientIp } from '@/app/lib/rateLimit';
+import { assertVaultSession, fireVaultAlertEmail } from '@/app/lib/vaultSession';
 import {
   INSTANT_SECRET_KEYS,
   type InstantSecretKey,
@@ -23,6 +24,9 @@ function isValidKey(val: unknown): val is InstantSecretKey {
 export async function GET(request: NextRequest) {
   const auth = await assertAdminSession(request);
   if (!auth.ok) return auth.response;
+
+  const vault = assertVaultSession(request, auth.decoded.uid);
+  if (!vault.ok) return vault.response;
 
   try {
     const secrets = await getRuntimeSecretStatuses();
@@ -54,6 +58,9 @@ export async function POST(request: NextRequest) {
 
   const auth = await assertAdminSession(request);
   if (!auth.ok) return auth.response;
+
+  const vault = assertVaultSession(request, auth.decoded.uid);
+  if (!vault.ok) return vault.response;
 
   if (!isEncryptionReady()) {
     return NextResponse.json(
@@ -93,6 +100,13 @@ export async function POST(request: NextRequest) {
       details: { key: body.key }, // Never log the secret value itself
     });
 
+    fireVaultAlertEmail({
+      to: adminEmail,
+      event: 'rotated',
+      detail: `Instant runtime key rotated: ${body.key}`,
+      ip: getClientIp(request),
+    });
+
     const secrets = await getRuntimeSecretStatuses();
     return NextResponse.json({ success: true, secrets }, { status: 200 });
   } catch (err) {
@@ -113,6 +127,9 @@ export async function DELETE(request: NextRequest) {
 
   const auth = await assertAdminSession(request);
   if (!auth.ok) return auth.response;
+
+  const vault = assertVaultSession(request, auth.decoded.uid);
+  if (!vault.ok) return vault.response;
 
   try {
     const body = (await request.json()) as { key?: unknown };

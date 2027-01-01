@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertAdminSession } from '@/app/lib/adminAuth';
 import { logAdminAudit } from '@/app/lib/adminAudit';
-import { enforceRateLimit } from '@/app/lib/rateLimit';
+import { enforceRateLimit, getClientIp } from '@/app/lib/rateLimit';
+import { assertVaultSession, fireVaultAlertEmail } from '@/app/lib/vaultSession';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,9 @@ function teamAmp(teamId: string): string {
 export async function GET(request: NextRequest) {
   const auth = await assertAdminSession(request);
   if (!auth.ok) return auth.response;
+
+  const vault = assertVaultSession(request, auth.decoded.uid);
+  if (!vault.ok) return vault.response;
 
   const cfg = getVercelConfig();
   if (!cfg.configured) {
@@ -104,6 +108,9 @@ export async function POST(request: NextRequest) {
   const auth = await assertAdminSession(request);
   if (!auth.ok) return auth.response;
 
+  const vault = assertVaultSession(request, auth.decoded.uid);
+  if (!vault.ok) return vault.response;
+
   const cfg = getVercelConfig();
   if (!cfg.configured) {
     return NextResponse.json(
@@ -178,6 +185,13 @@ export async function POST(request: NextRequest) {
       details: { key, target }, // Never log secret value
     });
 
+    fireVaultAlertEmail({
+      to: auth.decoded.email || '',
+      event: 'rotated',
+      detail: `Vercel env var updated: ${key} (${target.join(', ')})`,
+      ip: getClientIp(request),
+    });
+
     return NextResponse.json({ success: true, key, target }, { status: 200 });
   } catch (err) {
     console.error('[API] POST /api/admin/secrets/vercel failed:', err);
@@ -200,6 +214,9 @@ export async function PUT(request: NextRequest) {
 
   const auth = await assertAdminSession(request);
   if (!auth.ok) return auth.response;
+
+  const vault = assertVaultSession(request, auth.decoded.uid);
+  if (!vault.ok) return vault.response;
 
   const cfg = getVercelConfig();
   if (!cfg.configured) {
