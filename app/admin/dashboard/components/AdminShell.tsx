@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   Award,
+  BrainCircuit,
   Briefcase,
   ExternalLink,
   FileText,
@@ -61,6 +62,7 @@ export const ADMIN_TABS: AdminTabDefinition[] = [
 
   { id: "seo", label: "SEO", shortLabel: "SEO", group: "System", icon: Globe },
   { id: "secrets", label: "Secrets & Env", shortLabel: "Secrets", group: "System", icon: KeyRound },
+  { id: "aiTraining", label: "AI Training", shortLabel: "AI", group: "System", icon: BrainCircuit },
   { id: "users", label: "Access & Users", shortLabel: "Users", group: "System", icon: Users },
   { id: "activity", label: "Audit Logs", shortLabel: "Logs", group: "System", icon: Activity },
   { id: "settings", label: "Settings", shortLabel: "Settings", group: "System", icon: Settings },

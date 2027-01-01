@@ -5,7 +5,6 @@ import { Copy, Trash2, Search, FileText, Image as ImageIcon, Settings, Upload, C
 import { adminAPI } from "@/app/lib/adminAPI";
 import type { PortfolioContent } from "@/app/lib/types";
 import Security2FASection from "./Security2FASection";
-import AIBrainSection from "./AIBrainSection";
 
 interface MediaAsset {
   id: string;
@@ -529,9 +528,6 @@ export default function SettingsTab() {
           </div>
         )}
       </div>
-
-      {/* AI Brain & Groq Writing Profile */}
-      <AIBrainSection />
     </div>
   );
 }

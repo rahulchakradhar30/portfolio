@@ -2,7 +2,6 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import AIAssistant from "@/app/components/AIAssistant";
 import type { AdminUser } from "@/app/lib/types";
 
 import SessionGuard from "./components/SessionGuard";
@@ -20,6 +19,7 @@ import ActivityTab from "./components/ActivityTab";
 import SettingsTab from "./components/SettingsTab";
 import SEOTab from "./components/SEOTab";
 import SecretsTab from "./components/SecretsTab";
+import AIBrainSection from "./components/AIBrainSection";
 import AnimationsTab from "./components/AnimationsTab";
 import IntroTab from "./components/IntroTab";
 import WishesTab from "./components/WishesTab";
@@ -117,6 +117,7 @@ function AdminDashboardInner() {
         {activeTab === "proofMode" && <ProofModeTab />}
         {activeTab === "seo" && <SEOTab />}
         {activeTab === "secrets" && <SecretsTab />}
+        {activeTab === "aiTraining" && <AIBrainSection />}
         {activeTab === "animations" && <AnimationsTab />}
         {activeTab === "themes" && <ThemesTab />}
         {activeTab === "glassmorphism" && <GlassmorphismTab />}
@@ -124,12 +125,6 @@ function AdminDashboardInner() {
         {activeTab === "activity" && <ActivityTab />}
         {activeTab === "settings" && <SettingsTab />}
       </AdminShell>
-
-      <AIAssistant
-        onContentGenerated={(generatedContent, type) => {
-          console.log("Generated content:", generatedContent, "Type:", type);
-        }}
-      />
     </>
   );
 }
