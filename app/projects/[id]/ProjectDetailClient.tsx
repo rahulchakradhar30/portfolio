@@ -105,7 +105,14 @@ export default function ProjectDetailClient({
             Back to Projects
           </BackButton>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFFFFF] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-[#101010] shadow-[3px_3px_0px_#101010] hover:bg-[#FFD83D] transition-colors cursor-pointer"
+            >
+              Export Brief
+            </button>
             {project.featured && (
               <span className="inline-flex items-center gap-1 border-2 border-[#101010] bg-[#FFD83D] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#101010]">
                 <Star className="h-3 w-3 fill-[#101010]" />

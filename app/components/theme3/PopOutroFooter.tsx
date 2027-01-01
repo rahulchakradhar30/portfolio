@@ -28,6 +28,39 @@ export default function PopOutroFooter({
 
   const [istTime, setIstTime] = useState("");
   const [resurfacing, setResurfacing] = useState(false);
+  const [activeDivers, setActiveDivers] = useState<number>(1);
+
+  useEffect(() => {
+    let tabId = "";
+    try {
+      tabId = sessionStorage.getItem("ocean_tab_id") || "";
+      if (!tabId) {
+        tabId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        sessionStorage.setItem("ocean_tab_id", tabId);
+      }
+    } catch {
+      tabId = `tmp-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    const ping = () => {
+      fetch("/api/presence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tabId }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (typeof json?.count === "number" && json.count >= 1) {
+            setActiveDivers(json.count);
+          }
+        })
+        .catch(() => {});
+    };
+
+    ping();
+    const pid = window.setInterval(ping, 45_000);
+    return () => window.clearInterval(pid);
+  }, []);
 
   useEffect(() => {
     const tick = () => {
@@ -138,6 +171,12 @@ export default function PopOutroFooter({
               BLR / IST {istTime || "--:--:--"}
             </span>
             <span className="hidden sm:inline text-[#101010]/30">|</span>
+            <span>
+              {activeDivers > 1
+                ? `${activeDivers} DIVERS ONLINE`
+                : "LIVE SESSION"}
+            </span>
+            <span className="hidden sm:inline text-[#101010]/30">|</span>
             <span>OCEAN 03 EDITION</span>
           </div>
 
@@ -149,16 +188,16 @@ export default function PopOutroFooter({
               <FileText className="h-3.5 w-3.5" />
               Live Resume
             </Link>
-            <Link
-              href="/lab"
-              className="hover:text-[#2457FF] transition-colors"
-            >
+            <Link href="/systems" className="hover:text-[#2457FF] transition-colors">
+              Systems
+            </Link>
+            <Link href="/now" className="hover:text-[#2457FF] transition-colors">
+              Now
+            </Link>
+            <Link href="/lab" className="hover:text-[#2457FF] transition-colors">
               Build Log
             </Link>
-            <Link
-              href="/projects"
-              className="hover:text-[#2457FF] transition-colors"
-            >
+            <Link href="/projects" className="hover:text-[#2457FF] transition-colors">
               Projects
             </Link>
           </div>
