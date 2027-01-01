@@ -46,15 +46,31 @@ export default function RecruiterModeToggle({ content }: RecruiterModeToggleProp
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open 30-second Recruiter Mode"
-        className="fixed bottom-4 left-4 z-[85] inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFD83D] px-3 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors cursor-pointer print:hidden"
-      >
-        <Zap className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">30s Pitch</span>
-      </button>
+      <div className="fixed bottom-4 left-4 z-[85] flex items-center gap-2 print:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open 30-second Recruiter Mode"
+          className="inline-flex items-center gap-1.5 border-2 border-[#101010] bg-[#FFD83D] px-3 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#101010] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+        >
+          <Zap className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">30s Pitch</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            window.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "k", ctrlKey: true })
+            )
+          }
+          aria-label="Open command palette"
+          title="Quick jump (Ctrl+K)"
+          className="hidden sm:inline-flex items-center border-2 border-[#101010] bg-[#FFFFFF] px-2.5 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#101010] shadow-[3px_3px_0_#101010] hover:bg-[#2457FF] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+        >
+          ⌘K
+        </button>
+      </div>
 
       {open && (
         <div

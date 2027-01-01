@@ -237,6 +237,9 @@ export interface PortfolioContent {
   closingHeading?: string;
   closingHighlight?: string;
   closingCtaLabel?: string;
+  nowBuilding?: string;
+  nowLearning?: string;
+  nowExploring?: string;
   // Availability / Work Status (Admin Controlled)
   availabilityStatus?: string;
   availabilityEnabled?: boolean;

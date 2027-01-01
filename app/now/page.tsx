@@ -29,6 +29,7 @@ export default async function NowPage() {
       accent: "#FFD83D",
       icon: Hammer,
       text:
+        raw?.nowBuilding ||
         raw?.heroSubtitle ||
         "Practical AI/ML systems and high-craft full-stack web experiences with Next.js, TypeScript, and modern inference APIs.",
     },
@@ -36,13 +37,17 @@ export default async function NowPage() {
       label: "Currently Learning",
       accent: "#2457FF",
       icon: Cpu,
-      text: "Production RAG evaluation pipelines, low-latency agentic workflows, and performance-first browser graphics.",
+      text:
+        raw?.nowLearning ||
+        "Production RAG evaluation pipelines, low-latency agentic workflows, and performance-first browser graphics.",
     },
     {
       label: "Exploring & Reading",
       accent: "#12B886",
       icon: BookOpen,
-      text: "Systems design patterns, clean editorial typography, procedural Web Audio synthesis, and human-centered interfaces.",
+      text:
+        raw?.nowExploring ||
+        "Systems design patterns, clean editorial typography, procedural Web Audio synthesis, and human-centered interfaces.",
     },
   ];
 

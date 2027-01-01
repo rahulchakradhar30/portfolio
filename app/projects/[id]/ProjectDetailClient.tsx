@@ -750,6 +750,31 @@ export default function ProjectDetailClient({
             onClose={() => setLightboxOpen(false)}
           />
         )}
+
+        {/* Print-only QR Code footer for Export Brief PDF */}
+        <div className="hidden print:flex items-center justify-between gap-6 mt-10 pt-5 border-t-2 border-[#101010] break-inside-avoid">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#101010]/60">
+              Interactive Case Study
+            </p>
+            <p className="mt-1 text-sm font-black text-[#101010]">
+              {project.title}
+            </p>
+            <p className="mt-0.5 font-mono text-xs text-[#2457FF]">
+              https://rahulchakradhar.dev/projects/{project.id}
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(
+              `https://rahulchakradhar.dev/projects/${project.id}`
+            )}`}
+            alt={`QR code linking to ${project.title}`}
+            width={92}
+            height={92}
+            className="border-2 border-[#101010] p-1 bg-white"
+          />
+        </div>
       </div>
     </div>
   );
